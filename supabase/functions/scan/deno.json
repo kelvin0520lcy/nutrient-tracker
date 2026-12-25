@@ -1,0 +1,4 @@
+{
+  "imports": { "jpeg-js": "npm:jpeg-js@0.4.4", "zod": "npm:zod@4.6.7" },
+  "nodeModulesDir": "none"
+}
