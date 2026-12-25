@@ -73,3 +73,7 @@ The first checkpoint is a meal that survives a restart in airplane mode, can be 
 - Start with a private installation. Production means a private release to the intended pilot device. Student invitations and store publication are separate decisions.
 - Use the proposal's ten active weeks and up to two buffer weeks for sequencing. Re-estimate after week two. The proposal's 5–7 weekly owner hours include hands-on work and are not a commitment under this review-only workflow.
 - Defer sync, social features, maps, wearables, coaching and automatic leftover detection. Revisit sync only with explicit ownership, conflict, deletion and recovery rules.
+
+## Testing backend
+
+The [Supabase testing environment and smoke checks](docs/decisions/testing-backend.md) are independent of mobile startup. Run `npm run test:gateway` for local PostgreSQL and handler tests.
