@@ -38,6 +38,8 @@
     "eslint-plugin-react-hooks": "7",
     "jest": "30",
     "jest-expo": "58",
+    "jpeg-js": "0.4.4",
+    "pg": "8.23.1",
     "prettier": "3",
     "react": "19.3.0",
     "test-renderer": "^1.0.0",
