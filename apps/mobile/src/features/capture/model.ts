@@ -6,6 +6,11 @@ export type Camera = ComponentType<{
 import type { Mode, Result } from "@diary/contracts";
 import { search } from "../catalogue/model";
 import type { Food, Values } from "@diary/core";
+export type Login = (
+  email: string,
+  password: string,
+  signal: AbortSignal,
+) => Promise<Scanner>;
 export type Scanner = (
   mode: Mode,
   image: string,

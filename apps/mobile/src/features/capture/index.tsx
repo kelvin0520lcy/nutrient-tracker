@@ -5,16 +5,18 @@ import { Action, styles as s, Field, color } from "../../ui/controls";
 
 import { PhotoScan } from "./PhotoScan";
 import type { Mode } from "@diary/contracts";
-import type { Camera } from "./model";
-export type { Camera } from "./model";
+import type { Camera, Login } from "./model";
+export type { Camera, Login } from "./model";
 function canonical(code: string) {
   return code.length === 12 ? "0" + code : code;
 }
 export function Capture({
+  login,
   camera: Lens,
   personal,
   add,
 }: {
+  login?: Login;
   camera?: Camera;
   personal: Food[];
   add: (foods: Food[]) => void;
@@ -57,6 +59,7 @@ export function Capture({
               {photo ? (
                 <PhotoScan
                   {...photo}
+                  login={login}
                   lens={Lens}
                   personal={personal}
                   accept={(foods) => {

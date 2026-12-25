@@ -5,6 +5,9 @@ import type { Food } from "@diary/core";
 import { Action, styles as s, color } from "../../ui/controls";
 import type { Camera } from "./model";
 import { timedScan, type Scanner } from "./model";
+import { SignIn } from "./SignIn";
+import { Transcribe } from "./Transcribe";
+import type { Login } from "./model";
 import { Correction } from "./Correction";
 
 export function PhotoScan({
@@ -12,16 +15,17 @@ export function PhotoScan({
   lens: Lens,
   personal,
   accept,
-  scan,
+  login,
   sample,
 }: {
   mode: Mode;
   lens?: Camera;
   personal: Food[];
   accept: (foods: Food[]) => void;
-  scan?: Scanner;
+  login?: Login;
   sample: boolean;
 }) {
+  const [scan, setScan] = useState<Scanner>();
   const [image, setImage] = useState("");
   const [result, setResult] = useState<Result | undefined>(() =>
     sample ? example(mode) : undefined,
@@ -77,11 +81,13 @@ export function PhotoScan({
             style={{ width: "100%", aspectRatio: 1 }}
             source={{ uri: "data:image/jpeg;base64," + image }}
           />
-          <Text style={s.note}>
-            Only this crop will be sent to Supabase and OpenAI. Remove faces and
-            personal details. OpenAI may retain content for abuse monitoring for
-            up to 30 days.
-          </Text>
+          {login && (
+            <Text style={s.note}>
+              Only this crop will be sent to Supabase and OpenAI. Remove faces
+              and personal details. OpenAI may retain content for abuse
+              monitoring for up to 30 days.
+            </Text>
+          )}
           {failed && (
             <Text accessibilityRole="alert" style={s.text}>
               No result. Check access or enter the food manually.
@@ -98,22 +104,25 @@ export function PhotoScan({
             />
           ) : (
             <>
-              {scan ? (
+              {login && !scan ? (
+                <SignIn login={login} done={(fn) => setScan(() => fn)} />
+              ) : scan ? (
                 <Action title="Send crop for analysis" onPress={send} />
               ) : (
                 <Text style={s.note}>
-                  Online analysis is disabled. Use the sample to test
-                  corrections.
+                  Offline preview · Your photo stays on this device.
                 </Text>
               )}
               <Action
                 kind="light"
                 title="Retake"
                 onPress={() => {
+                  setScan(undefined);
                   setImage("");
                   fail(false);
                 }}
               />
+              <Transcribe accept={accept} />
             </>
           )}
         </>

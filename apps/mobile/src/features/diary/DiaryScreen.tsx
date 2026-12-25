@@ -11,7 +11,7 @@ import {
 import { Action, styles as s, color } from "../../ui/controls";
 import { localDay, StaleMeal, type Meal, type Diary } from "./model";
 import { startDraft, review, type Draft } from "./draft";
-import { Capture, type Camera } from "../capture";
+import { Capture, type Login, type Camera } from "../capture";
 import { Editor } from "./Editor";
 import { type Order, servings, scale } from "@diary/core";
 import type { Book } from "../../book";
@@ -42,12 +42,14 @@ export function DiaryScreen({
   diary,
   uuid,
   book,
+  login,
   camera,
   onReset,
 }: {
   diary: Diary;
   uuid: () => string;
   book: Book;
+  login?: Login;
   camera?: Camera;
   onReset: () => void;
 }) {
@@ -328,6 +330,7 @@ export function DiaryScreen({
             </Text>
             {!page.draft.inputs[0]?.batch && (
               <Capture
+                login={login}
                 camera={camera}
                 personal={book.library
                   .list()
