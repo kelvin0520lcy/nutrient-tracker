@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Architecture](architecture.md) · [Quality gates](delivery.md) · [Pilot measures](pilot.md)
 
-Each ID is a reviewable outcome. Codex can split a larger item into smaller diffs with the same acceptance target. Work follows the dependencies below. F01–F04 and E01 are implemented for [Phase 1 review](phase-1.md). Later items are planned. Elapsed time alone never clears a gate.
+Each ID is a reviewable outcome. Codex can split a larger item into smaller diffs with the same acceptance target. Work follows the dependencies below. F01–F04 and E01 are implemented for [Phase 1 review](phase-1.md). D01–D05 are implemented for [Phase 2 review](phase-2.md). Later items are planned. Elapsed time alone never clears a gate.
 
 ## Weeks 1–2 · Prove the offline diary
 

@@ -1,8 +1,14 @@
-import { type Food, type Purchase, validDay, type Snapshot, scale } from "@diary/core";
+import {
+  type Food,
+  type Purchase,
+  validDay,
+  type Snapshot,
+  scale,
+} from "@diary/core";
 
 interface Metadata {
-  purchase?:Purchase
-  stall?:string
+  purchase?: Purchase;
+  stall?: string;
 
   id: string;
   revision: number;
@@ -27,10 +33,13 @@ export class StaleMeal extends Error {
     super("This meal has changed. Reload the diary before editing again.");
   }
 }
-export {localDay,validDay,shift} from "@diary/core"
+export { localDay, validDay, shift } from "@diary/core";
 export function preview(day: string, foods: Food[]) {
   if (!validDay(day)) throw new Error("Enter a valid date as YYYY-MM-DD.");
   if (!foods.length) throw new Error("Add a food first.");
-  if(foods.length>1&&foods.some(f=>f.batch)) throw Error("Log the recipe on its own to avoid counting ingredients twice.")
- return foods.map(scale);
+  if (foods.length > 1 && foods.some((f) => f.batch))
+    throw Error(
+      "Log the recipe on its own to avoid counting ingredients twice.",
+    );
+  return foods.map(scale);
 }

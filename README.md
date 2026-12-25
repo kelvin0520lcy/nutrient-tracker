@@ -1,10 +1,14 @@
 # Nutrition and food spending tracker
 
-**Daily Plate · Phase 1 · Offline diary for a private NUS pilot**
+**Daily Plate · Phase 2 · Offline diary for a private NUS pilot**
 
 Before dinner, the app should answer two questions. How much energy and protein have I logged today? Which of my usual meals fit the money and energy I have left?
 
-Phase 1 supports local manual meals, nutrition previews, dated history, edits, copies and deletion. Food quantities use grams. No account, remote service or paid scan is involved. Spending and saved orders come in Phase 2. **Use synthetic data until export and recovery are available.** Removing the app or losing the installation key can lose the diary.
+Use **+** for manual portions or search the offline catalogue. Select **Saved** to create a favourite, save a private label or scale a recipe by cooked yield. Tap a usual order and confirm to log it. Editing a portion in your diary leaves the original saved version intact.
+
+**Edit goals** sets dated nutrition goals, pinned nutrients and independent SGD and MYR limits. **Week** summarises logged days and missing values. **More → Backup & restore** exports private JSON backups or CSV summaries. Save files in a trusted folder. Exports are unencrypted. A confirmed restore replaces local data. Reset also destroys the device key.
+
+See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
 ## Run locally
 

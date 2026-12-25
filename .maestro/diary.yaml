@@ -25,6 +25,8 @@ name: Offline diary on a fresh test installation
 - tapOn: "Review meal"
 - assertVisible: "240 kcal"
 - assertVisible: "18 g"
+- scrollUntilVisible:
+    element: "Back to edit"
 - tapOn: "Back to edit"
 - scrollUntilVisible:
     element: "Add food"
@@ -61,7 +63,11 @@ name: Offline diary on a fresh test installation
 - assertVisible: "18 g"
 - assertVisible: "1 of 2 known"
 - takeScreenshot: diary-reopened
+- scrollUntilVisible:
+    element: "Open Toast, Salt"
 - tapOn: "Open Toast, Salt"
+- scrollUntilVisible:
+    element: "Edit"
 - tapOn: "Edit"
 - tapOn: "Food 1 eaten grams"
 - eraseText
@@ -71,19 +77,31 @@ name: Offline diary on a fresh test installation
 - tapOn: "Confirm meal"
 - assertVisible: "160 kcal"
 - assertVisible: "1 logged"
+- scrollUntilVisible:
+    element: "Open Toast, Salt"
 - tapOn: "Open Toast, Salt"
+- scrollUntilVisible:
+    element: "Copy"
 - tapOn: "Copy"
 - tapOn: "Yesterday"
 - tapOn: "Review meal"
 - tapOn: "Confirm meal"
 - tapOn: "Next day"
+- scrollUntilVisible:
+    element: "Open Toast, Salt"
 - tapOn: "Open Toast, Salt"
+- scrollUntilVisible:
+    element: "Delete"
 - tapOn: "Delete"
 - tapOn: "Delete meal"
 - assertVisible: "No meals yet"
 - tapOn: "Previous day"
 - assertVisible: "160 kcal"
+- scrollUntilVisible:
+    element: "Open Toast, Salt"
 - tapOn: "Open Toast, Salt"
+- scrollUntilVisible:
+    element: "Delete"
 - tapOn: "Delete"
 - tapOn: "Delete meal"
 - assertVisible: "No meals yet"

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { randomUUID } from "expo-crypto";
+import { useFonts } from "expo-font";
+import { Fraunces_800ExtraBold } from "@expo-google-fonts/fraunces/800ExtraBold";
+import { BarlowCondensed_700Bold } from "@expo-google-fonts/barlow-condensed/700Bold";
 import { openDiary } from "../platform/native";
 import { DiaryScreen } from "../features/diary";
 import { Action, styles } from "../ui/controls";
@@ -13,6 +16,10 @@ function connect() {
   }));
 }
 export function Startup() {
+  const [loaded, fontError] = useFonts({
+    Fraunces: Fraunces_800ExtraBold,
+    Condensed: BarlowCondensed_700Bold,
+  });
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [diary, setDiary] = useState<Awaited<ReturnType<typeof openDiary>>>();
@@ -30,7 +37,19 @@ export function Startup() {
       active = false;
     };
   }, [retry]);
-  if (diary) return <DiaryScreen diary={diary} uuid={randomUUID} />;
+  if (diary && (loaded || fontError))
+    return (
+      <DiaryScreen
+        diary={diary.diary}
+        book={diary}
+        uuid={randomUUID}
+        onReset={() => {
+          opening = undefined;
+          setDiary(undefined);
+          setRetry((n) => n + 1);
+        }}
+      />
+    );
   return (
     <View style={[styles.page, styles.body, { justifyContent: "center" }]}>
       {failed ? (

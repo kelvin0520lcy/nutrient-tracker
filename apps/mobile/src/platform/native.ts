@@ -5,9 +5,13 @@ import { getRandomBytesAsync } from "expo-crypto";
 import { getKey, unlock } from "./encryption";
 import { migrate, repository } from "./database";
 
+import { library, targets } from "./records";
+import { archive } from "./files";
+import type { Book } from "../book";
+
 const name = "daily-plate.db";
 const slot = "daily-plate.database.v1";
-export async function openDiary() {
+export async function openDiary(): Promise<Book> {
   const file = new File(
     "file://" + SQLite.defaultDatabaseDirectory + "/" + name,
   );
@@ -26,7 +30,16 @@ export async function openDiary() {
   try {
     unlock(db, key);
     migrate(db);
-    return repository(db);
+    return {
+      diary: repository(db),
+      library: library(db),
+      goals: targets(db),
+      archive: archive(db, async () => {
+        db.closeSync();
+        SQLite.deleteDatabaseSync(name);
+        await SecureStore.deleteItemAsync(slot);
+      }),
+    };
   } catch (error) {
     db.closeSync();
     throw error;

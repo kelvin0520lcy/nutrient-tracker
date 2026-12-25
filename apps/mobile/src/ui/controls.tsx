@@ -1,15 +1,34 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 export const color = {
-  ink: "#183C32",
-  green: "#175840",
-  paper: "#F7F7F0",
-  muted: "#50665F",
-  orange: "#FBC384",
-  line: "#D9E0D8",
-  red: "#A13125",
+  ink: "#192934",
+  green: "#224AA4",
+  paper: "#FFF8E9",
+  muted: "#5E5C54",
+  orange: "#FFB831",
+  line: "#D9CFBB",
+  red: "#BD391D",
 };
 export const styles = StyleSheet.create({
+  kicker: {
+    fontFamily: "Condensed",
+    color: color.green,
+    fontSize: 16,
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
+  },
+  rule: {
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+    paddingVertical: 12,
+    gap: 5,
+  },
+  number: {
+    fontVariant: ["tabular-nums"],
+    fontSize: 17,
+    fontWeight: "700",
+    color: color.ink,
+  },
   page: { flex: 1, backgroundColor: color.paper },
   body: {
     paddingHorizontal: 20,
@@ -26,27 +45,27 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   title: {
-    fontSize: 34,
-    fontWeight: "800",
+    fontSize: 37,
+    fontFamily: "Fraunces",
     letterSpacing: -1,
     color: color.ink,
   },
-  heading: { fontSize: 20, fontWeight: "700", color: color.ink },
+  heading: { fontSize: 21, fontFamily: "Fraunces", color: color.ink },
   text: { fontSize: 16, lineHeight: 23, color: color.ink },
   note: { fontSize: 14, lineHeight: 21, color: color.muted },
   label: { fontSize: 14, fontWeight: "600", color: color.ink },
   card: {
-    backgroundColor: "white",
+    backgroundColor: "#FFFDF6",
     borderWidth: 1,
     borderColor: color.line,
-    borderRadius: 20,
+    borderRadius: 5,
     padding: 18,
     gap: 14,
   },
   button: {
     backgroundColor: color.green,
     minHeight: 50,
-    borderRadius: 16,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
@@ -54,7 +73,7 @@ export const styles = StyleSheet.create({
   },
   field: {
     backgroundColor: color.paper,
-    borderRadius: 12,
+    borderRadius: 5,
     borderColor: color.line,
     borderWidth: 1,
     minHeight: 48,
@@ -86,7 +105,7 @@ export function Action({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        kind === "light" && { backgroundColor: "#E5ECE5" },
+        kind === "light" && { backgroundColor: "#F1E7D2" },
         kind === "danger" && { backgroundColor: color.red },
         { opacity: pressed || disabled ? 0.5 : 1 },
       ]}

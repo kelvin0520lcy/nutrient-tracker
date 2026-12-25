@@ -1,0 +1,241 @@
+import { useState } from "react";
+import { Text, View, Pressable } from "react-native";
+import {
+  servings,
+  price,
+  totals,
+  scale,
+  display,
+  type Order,
+  type Food,
+} from "@diary/core";
+import type { Library } from "../../book";
+import { Action, Field, color, styles as s } from "../../ui/controls";
+
+export function Saved({
+  library,
+  repeat,
+  create,
+  edit,
+}: {
+  library: Library;
+  repeat: (order: Order) => void;
+  create: () => void;
+  edit: (o: Order) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [remove, setRemove] = useState<string>();
+  const [error, setError] = useState(false);
+  const list = library
+    .list()
+    .filter((o) =>
+      [o.title, o.stall, ...o.foods.map((f) => f.name)]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
+  return (
+    <>
+      <Text style={s.title}>Usual orders</Text>
+      <Text style={s.note}>
+        Choose a meal to review it. Adjust the portions for today or save a new
+        version.
+      </Text>
+      <View style={s.row}>
+        <Field
+          title="Find a saved meal"
+          placeholder="Order, stall or ingredient"
+          value={query}
+          change={setQuery}
+        />
+      </View>
+      <Action title="Create saved meal" onPress={create} />
+      {!list.length && (
+        <Text style={s.note}>
+          {query
+            ? "No matches."
+            : "Save a single label, a favourite combination or a recipe here."}
+        </Text>
+      )}
+      {error && (
+        <Text accessibilityRole="alert" style={{ color: color.red }}>
+          Couldn’t remove the saved meal.
+        </Text>
+      )}
+      {list.map((o) => {
+        const n = totals(servings(o).map(scale));
+        return (
+          <View key={o.id} style={s.card}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={"Repeat " + o.title}
+              onPress={() => repeat(o)}
+              style={{ gap: 7 }}
+            >
+              <Text style={s.kicker}>
+                {o.yieldGrams
+                  ? "Recipe · " + o.portion + " g"
+                  : o.stall || "Saved meal"}{" "}
+                / v{o.version}
+              </Text>
+              <Text style={s.heading}>{o.title} ↗</Text>
+              <Text style={s.note}>
+                {o.foods.map((f) => f.name).join(", ")}
+              </Text>
+              <Text style={s.number}>
+                {display(n.energy.value)} kcal · {display(n.protein.value)} g
+                protein
+              </Text>
+              <Text style={s.note}>
+                {price(o.purchase)}
+                {o.purchase?.kind === "paid" ? " · " + o.purchase.date : ""}
+              </Text>
+            </Pressable>
+            <Action
+              kind="light"
+              title="Edit saved meal"
+              onPress={() => edit(o)}
+            />
+            {remove === o.id ? (
+              <>
+                <Text style={s.text}>
+                  Remove all saved versions? Logged meals stay in your diary.
+                </Text>
+                <Action
+                  title="Remove saved meal"
+                  kind="danger"
+                  onPress={() => {
+                    try {
+                      library.remove(o.id, o.version);
+                      setRemove(undefined);
+                    } catch {
+                      setError(true);
+                    }
+                  }}
+                />
+                <Action
+                  kind="light"
+                  title="Keep"
+                  onPress={() => setRemove(undefined)}
+                />
+              </>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => setRemove(o.id)}
+              >
+                <Text style={{ color: color.red }}>Remove</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
+export function SaveOrder({
+  base,
+  replace,
+  save,
+}: {
+  base: Order;
+  replace: boolean;
+  save: (order: Order) => void;
+}) {
+  const [title, setTitle] = useState(base.title);
+  const [batch, setBatch] = useState(!!base.yieldGrams);
+  const [yieldText, setYield] = useState(String(base.yieldGrams ?? ""));
+  const [portion, setPortion] = useState(String(base.portion ?? ""));
+  const [error, setError] = useState("");
+  function submit() {
+    try {
+      if (!title.trim()) throw Error();
+      const order = {
+        ...base,
+        title: title.trim(),
+        yieldGrams: batch ? Number(yieldText) : undefined,
+        portion: batch ? Number(portion) : undefined,
+      };
+      servings(order);
+      save(order);
+    } catch {
+      setError(
+        "Check the name, nutrient values and positive gram amounts. Recipes need a nutrient known for every ingredient.",
+      );
+    }
+  }
+  return (
+    <>
+      <Text style={s.title}>
+        {replace ? "Replace order?" : "Save an order"}
+      </Text>
+      <Text style={s.note}>
+        {replace
+          ? "This creates a new saved version. Earlier diary entries stay the same."
+          : "Keep these portions for next time. Saving here doesn’t log a meal."}
+      </Text>
+      <View style={s.row}>
+        <Field
+          title="Order name"
+          value={title}
+          change={setTitle}
+          placeholder="e.g. Morning toast"
+        />
+      </View>
+      {!base.foods.some((f) => f.batch) && (
+        <View style={s.row}>
+          <Action
+            kind={batch ? "light" : "primary"}
+            title="Combination"
+            onPress={() => setBatch(false)}
+          />
+          <Action
+            kind={batch ? "primary" : "light"}
+            title="Recipe"
+            onPress={() => setBatch(true)}
+          />
+        </View>
+      )}
+      {batch && (
+        <>
+          <Text style={s.note}>
+            Enter the finished weight of the whole batch and the portion you
+            eat. The price is per portion. Only nutrients known for every
+            ingredient are included.
+          </Text>
+          <View style={s.row}>
+            <Field
+              numeric
+              title="Cooked batch (g)"
+              value={yieldText}
+              change={setYield}
+            />
+            <Field
+              numeric
+              title="Portion (g)"
+              value={portion}
+              change={setPortion}
+            />
+          </View>
+        </>
+      )}
+      {base.foods.map((food: Food, i) => (
+        <Text style={s.text} key={i}>
+          {food.name} · {food.amount} g
+        </Text>
+      ))}
+      <Text style={s.number}>{price(base.purchase)}</Text>
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: color.red }}>
+          {error}
+        </Text>
+      )}
+      <Action
+        title={replace ? "Confirm replacement" : "Save to library"}
+        onPress={submit}
+      />
+    </>
+  );
+}

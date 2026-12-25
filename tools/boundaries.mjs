@@ -7,7 +7,7 @@ const core = "packages/core/src/";
 const mobile = "apps/mobile/src/";
 for (const root of [core, mobile, "apps/mobile/app/"]) {
   for (const name of readdirSync(root, { recursive: true })) {
-    if (/\.tsx?$/.test(name)) graph.set(join(root, name), []);
+    if (/\.(tsx?|json)$/.test(name)) graph.set(join(root, name), []);
   }
 }
 function check(file, spec) {
@@ -22,9 +22,13 @@ function check(file, spec) {
     return;
   }
   const base = normalize(join(dirname(file), spec));
-  const dest = [base, base + ".ts", base + ".tsx", base + "/index.ts"].find(
-    (p) => graph.has(p),
-  );
+  const dest = [
+    base,
+    base + ".ts",
+    base + ".tsx",
+    base + "/index.ts",
+    base + "/index.tsx",
+  ].find((p) => graph.has(p));
   if (!dest) throw Error("Unresolved local dependency " + file + " -> " + spec);
   if (file.startsWith(core) !== dest.startsWith(core))
     throw Error("Workspace boundary violation in " + file);
@@ -39,6 +43,7 @@ function check(file, spec) {
     feature &&
     !file.includes("/features/" + feature + "/") &&
     !dest.endsWith("/index.ts") &&
+    !dest.endsWith("/index.tsx") &&
     !dest.endsWith("/model.ts")
   )
     throw Error("Private feature import in " + file);

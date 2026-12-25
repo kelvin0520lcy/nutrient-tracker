@@ -4,10 +4,7 @@ import { open } from "./fixture";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  migrate,
-
-} from "../../src/platform/database";
+import { migrate } from "../../src/platform/database";
 import { StaleMeal } from "../../src/features/diary/model";
 
 const command = {

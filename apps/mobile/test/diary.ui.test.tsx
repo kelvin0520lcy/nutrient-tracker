@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react-native";
+import type { Book } from "../src/book";
 import { DiaryScreen } from "../src/features/diary";
 import {
   preview,
@@ -12,7 +13,7 @@ const press = async (name: string) =>
 const type = async (label: string, value: string) =>
   fireEvent.changeText(screen.getByLabelText(label), value);
 
-async function setup() {
+async function setup(extra: Partial<Book> = {}) {
   const rows = new Map<string, Meal>();
   let n = 0;
   const diary: Diary = {
@@ -28,7 +29,25 @@ async function setup() {
       rows.delete(id);
     }),
   };
-  await render(<DiaryScreen uuid={() => String(++n)} diary={diary} />);
+  const book: Book = {
+    diary,
+    library: { list: () => [], save: jest.fn(), remove: jest.fn() },
+    goals: {
+      effective: (day) => ({ day, pins: ["sodium"], limits: {}, targets: {} }),
+      history: () => [],
+      set: jest.fn(),
+    },
+    archive: { pick: jest.fn(), exportFile: jest.fn(), reset: jest.fn() },
+    ...extra,
+  };
+  await render(
+    <DiaryScreen
+      book={book}
+      onReset={jest.fn()}
+      uuid={() => String(++n)}
+      diary={diary}
+    />,
+  );
   return diary;
 }
 async function fill() {
@@ -101,4 +120,123 @@ test("failed saves keep drafts and stale revisions offer a reload", async () => 
   await press("Confirm meal");
   await press("Reload diary");
   expect(screen.getByText("No meals yet")).toBeTruthy();
+});
+
+test("saved breakfast takes two taps and changing the next portion does not alter it", async () => {
+  const breakfast = {
+    id: "fav",
+    title: "Breakfast",
+    version: 1,
+    foods: [{ name: "Egg", basis: 100, amount: 50, values: { energy: 150 } }],
+  };
+  const library = {
+    list: () => [breakfast],
+    save: jest.fn(),
+    remove: jest.fn(),
+  };
+  const diary = await setup({ library });
+  await press("Repeat Breakfast");
+  expect(diary.save).not.toHaveBeenCalled();
+  await press("Confirm meal");
+  expect(diary.save).toHaveBeenCalledTimes(1);
+  await press("Repeat Breakfast");
+  await press("Back to edit");
+  await type("Food 1 eaten grams", "100");
+  await type("Price (SGD)", "5.50");
+  await press("Review meal");
+  await press("Confirm meal");
+  expect(screen.getByText("225 kcal")).toBeTruthy();
+  expect(screen.getByText("S$5.50")).toBeTruthy();
+  expect(library.save).not.toHaveBeenCalled();
+  expect(breakfast.foods[0]!.amount).toBe(50);
+  await press("Repeat Breakfast");
+  await press("Update saved meal");
+  expect(library.save).not.toHaveBeenCalled();
+  await press("Confirm replacement");
+  expect(library.save).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "fav", version: 2 }),
+  );
+});
+test("goals, budget, weekly screen and manual prepaid entry", async () => {
+  const set = jest.fn();
+  await setup({
+    goals: {
+      effective: (day) => ({ day, targets: {}, limits: {}, pins: [] }),
+      set,
+      history: () => [],
+    },
+  });
+  await press("More");
+  await press("Daily goals");
+  await type("SGD limit", "12.30");
+  await type("Protein (g)", "80");
+  await press("Save goals");
+  expect(set).toHaveBeenCalledWith(
+    expect.objectContaining({
+      limits: { SGD: 1230 },
+      targets: { protein: 80 },
+    }),
+  );
+  await fill();
+  await press("Back to edit");
+  await press("Prepaid");
+  await press("Review meal");
+  await press("Confirm meal");
+  expect(screen.getByText("1 prepaid")).toBeTruthy();
+  await press("Week");
+  expect(screen.getByText("1 of 7 days logged")).toBeTruthy();
+  await press("Previous week");
+  expect(screen.getByText("0 of 7 days logged")).toBeTruthy();
+});
+test("backup preview must be confirmed and reset needs an exact phrase", async () => {
+  const apply = jest.fn();
+  const archive = {
+    pick: jest.fn(async () => ({ count: 2, goals: 1, orders: 1, apply })),
+    reset: jest.fn(),
+    exportFile: jest.fn(async () => true),
+  };
+  await setup({ archive });
+  await press("More");
+  await press("Backup & restore");
+  await press("Export JSON backup");
+  await press("Export CSV summary");
+  expect(archive.exportFile.mock.calls).toHaveLength(2);
+  await press("Restore from JSON");
+  await press("Keep current diary");
+  expect(apply).not.toHaveBeenCalled();
+  await press("Restore from JSON");
+  await press("Replace diary");
+  expect(apply).toHaveBeenCalledTimes(1);
+  await press("More");
+  await press("Backup & restore");
+  await press("Reset local data");
+  await press("Erase this device");
+  expect(archive.reset).not.toHaveBeenCalled();
+  await type("Type ERASE to confirm", "ERASE");
+  await press("Erase this device");
+  expect(archive.reset).toHaveBeenCalledTimes(1);
+});
+test("making a recipe from catalogue food stays out of the diary", async () => {
+  const library = { list: () => [], save: jest.fn(), remove: jest.fn() };
+  const diary = await setup({ library });
+  await press("Saved");
+  await press("Create saved meal");
+  await press("Find a food");
+  await type("Search 100 ingredients", "rice white");
+  await fireEvent.press(screen.getByText(/Rice, white, long-grain/));
+  await press("Review meal");
+  await press("Name saved meal");
+  await press("Recipe");
+  await type("Order name", "Rice batch");
+  await type("Cooked batch (g)", "120");
+  await type("Portion (g)", "60");
+  await press("Save to library");
+  expect(library.save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: "Rice batch",
+      yieldGrams: 120,
+      portion: 60,
+    }),
+  );
+  expect(diary.save).not.toHaveBeenCalled();
 });
