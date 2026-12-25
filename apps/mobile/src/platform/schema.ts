@@ -1,6 +1,13 @@
 import { approved } from "../features/catalogue/model";
 import { z } from "zod";
-import { validDay, keys, currencies, scale, servings } from "@diary/core";
+import {
+  barcodePattern,
+  validDay,
+  keys,
+  currencies,
+  scale,
+  servings,
+} from "@diary/core";
 
 const day = z.string().refine(validDay);
 const id = z.string().trim().min(1).max(128);
@@ -21,6 +28,7 @@ const purchase = z.discriminatedUnion("kind", [
   }),
 ]);
 const fields = {
+  barcode: z.string().regex(barcodePattern).optional(),
   name,
   amount,
   basis: amount,

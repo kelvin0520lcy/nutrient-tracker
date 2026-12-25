@@ -12,7 +12,9 @@ export type Nutrient = keyof typeof nutrients;
 export const keys = Object.keys(nutrients) as Nutrient[];
 export type Values = Partial<Record<Nutrient, number>>;
 // Both quantities are edible grams. An absent nutrient is unknown, even when others are measured.
+export const barcodePattern = /^(?:\d{8}|\d{12,14})$/;
 export interface Food {
+  barcode?: string;
   source?: { id: string; revision: string; license: string; dataset: string };
   batch?: boolean;
   name: string;
@@ -26,6 +28,8 @@ export interface Snapshot extends Food {
 export function scale(food: Food): Snapshot {
   const { amount, basis, values } = food;
   const name = food.name.trim();
+  if (food.barcode !== undefined && !barcodePattern.test(food.barcode))
+    throw Error("Enter an 8, 12, 13 or 14 digit barcode.");
   if (!name || name.length > 100) throw new Error("Enter a food name.");
   if (![amount, basis].every((v) => Number.isFinite(v) && v > 0))
     throw new Error("Enter positive gram amounts.");

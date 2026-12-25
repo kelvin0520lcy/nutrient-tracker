@@ -144,3 +144,13 @@ test("restoring a week preserves price dates, historical goals, and 20 versioned
   assert.equal(targets(fresh.db).effective("2026-12-21").targets.protein, 70);
   assert.equal(csv(original).trim().split("\r\n").length, 8);
 });
+test("barcode survives diary, saved order and archive round trip", () => {
+  const { db, diary } = open();
+  const foods = [{ ...order.foods[0]!, barcode: "001234567890" }];
+  diary.save({ ...command, foods });
+  library(db).save({ ...order, foods });
+  const copy = open();
+  restore(copy.db, dump(db));
+  assert.equal(copy.diary.list(day)[0]!.items[0]!.barcode, "001234567890");
+  assert.equal(library(copy.db).list()[0]!.foods[0]!.barcode, "001234567890");
+});

@@ -22,6 +22,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Photograph a meal or scan a product barcode for your diary.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
       "./plugins/withDiaryBackup.cjs",
       [
         "expo-sqlite",

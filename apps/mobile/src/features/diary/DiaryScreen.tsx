@@ -11,6 +11,7 @@ import {
 import { Action, styles as s, color } from "../../ui/controls";
 import { localDay, StaleMeal, type Meal, type Diary } from "./model";
 import { startDraft, review, type Draft } from "./draft";
+import { Capture, type Camera } from "../capture";
 import { Editor } from "./Editor";
 import { type Order, servings, scale } from "@diary/core";
 import type { Book } from "../../book";
@@ -41,11 +42,13 @@ export function DiaryScreen({
   diary,
   uuid,
   book,
+  camera,
   onReset,
 }: {
   diary: Diary;
   uuid: () => string;
   book: Book;
+  camera?: Camera;
   onReset: () => void;
 }) {
   const [today, setToday] = useState(() => localDay(new Date()));
@@ -323,6 +326,44 @@ export function DiaryScreen({
                   ? "Edit meal"
                   : "New meal"}
             </Text>
+            {!page.draft.inputs[0]?.batch && (
+              <Capture
+                camera={camera}
+                personal={book.library
+                  .list()
+                  .flatMap((o) => o.foods)
+                  .filter((f) => !f.batch)}
+                add={(foods) => {
+                  const inputs = page.draft.inputs.filter(
+                    (i) =>
+                      i.name ||
+                      i.barcode ||
+                      i.amount ||
+                      i.basis !== "100" ||
+                      Object.keys(i.values).length,
+                  );
+                  form({
+                    ...page.draft,
+                    inputs: [
+                      ...inputs,
+                      ...foods.map((food) => ({
+                        name: food.name,
+                        barcode: food.barcode,
+                        basis: String(food.basis),
+                        amount: food.amount ? String(food.amount) : "",
+                        source: food.source,
+                        values: Object.fromEntries(
+                          Object.entries(food.values).map(([k, v]) => [
+                            k,
+                            String(v),
+                          ]),
+                        ),
+                      })),
+                    ],
+                  });
+                }}
+              />
+            )}
             <Editor
               personal={book.library
                 .list()

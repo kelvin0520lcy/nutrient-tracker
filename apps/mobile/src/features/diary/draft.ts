@@ -8,6 +8,7 @@ import {
 } from "@diary/core";
 import { preview, type Meal, type Save } from "./model";
 export interface Input {
+  barcode?: string;
   source?: Food["source"];
   batch?: boolean;
   name: string;
@@ -51,6 +52,7 @@ export function startDraft(
       source?.purchase?.kind === "paid" ? source.purchase.currency : "SGD",
     prepaid: source?.purchase?.kind === "prepaid",
     inputs: source?.items.map((food) => ({
+      barcode: food.barcode,
       source: food.source,
       batch: food.batch,
       name: food.name,
@@ -77,6 +79,7 @@ function parse(input: Input): Food {
   if (!input.amount.trim() || !input.basis.trim())
     throw Error("Enter both gram amounts.");
   return {
+    barcode: input.barcode,
     source: input.source,
     batch: input.batch,
     name: input.name,
