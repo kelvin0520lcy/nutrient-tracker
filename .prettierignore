@@ -1,0 +1,12 @@
+node_modules
+**/android
+**/ios
+**/.expo
+**/dist
+coverage
+package-lock.json
+*.md
+private
+eval/data
+
+apps/mobile/src/features/catalogue/usda.json

@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Daily Plate",
+    "slug": "daily-plate",
+    "scheme": "dailyplate",
+    "version": "0.2.0",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.kelvinlee10.dailyplate.dev",
+      "buildNumber": "2"
+    },
+    "android": {
+      "package": "com.kelvinlee10.dailyplate.dev",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "versionCode": 2
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withDiaryBackup.cjs",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ]
+    ]
+  }
+}

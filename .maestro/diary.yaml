@@ -1,0 +1,89 @@
+appId: com.kelvinlee10.dailyplate.dev
+name: Offline diary on a fresh test installation
+---
+- launchApp
+- assertVisible: "No meals yet"
+- tapOn: "Add meal"
+- tapOn: "Food 1 name"
+- inputText: "Toast"
+- hideKeyboard
+- tapOn: "Food 1 label grams"
+- eraseText
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Food 1 eaten grams"
+- inputText: "60"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Food 1 Energy"
+- tapOn: "Food 1 Energy"
+- inputText: "160"
+- hideKeyboard
+- tapOn: "Food 1 Protein"
+- inputText: "12"
+- hideKeyboard
+- tapOn: "Review meal"
+- assertVisible: "240 kcal"
+- assertVisible: "18 g"
+- tapOn: "Back to edit"
+- scrollUntilVisible:
+    element: "Add food"
+- tapOn: "Add food"
+- scrollUntilVisible:
+    element: "Food 2 name"
+- tapOn: "Food 2 name"
+- inputText: "Salt"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Food 2 eaten grams"
+- tapOn: "Food 2 eaten grams"
+- inputText: "100"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Food 2 Sodium"
+- tapOn: "Food 2 Energy"
+- inputText: "0"
+- hideKeyboard
+- tapOn: "Food 2 Protein"
+- inputText: "0"
+- hideKeyboard
+- tapOn: "Food 2 Sodium"
+- inputText: "200"
+- hideKeyboard
+- tapOn: "Review meal"
+- assertVisible: "1 of 2 known"
+- assertVisible: "200 mg"
+- tapOn: "Confirm meal"
+- assertVisible: "1 logged"
+- stopApp
+- launchApp
+- assertVisible: "240 kcal"
+- assertVisible: "18 g"
+- assertVisible: "1 of 2 known"
+- takeScreenshot: diary-reopened
+- tapOn: "Open Toast, Salt"
+- tapOn: "Edit"
+- tapOn: "Food 1 eaten grams"
+- eraseText
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Review meal"
+- tapOn: "Confirm meal"
+- assertVisible: "160 kcal"
+- assertVisible: "1 logged"
+- tapOn: "Open Toast, Salt"
+- tapOn: "Copy"
+- tapOn: "Yesterday"
+- tapOn: "Review meal"
+- tapOn: "Confirm meal"
+- tapOn: "Next day"
+- tapOn: "Open Toast, Salt"
+- tapOn: "Delete"
+- tapOn: "Delete meal"
+- assertVisible: "No meals yet"
+- tapOn: "Previous day"
+- assertVisible: "160 kcal"
+- tapOn: "Open Toast, Salt"
+- tapOn: "Delete"
+- tapOn: "Delete meal"
+- assertVisible: "No meals yet"

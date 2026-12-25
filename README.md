@@ -1,10 +1,44 @@
 # Nutrition and food spending tracker
 
-**Planning stage · Private NUS pilot · One person, one phone, 14 days**
+**Daily Plate · Phase 1 · Offline diary for a private NUS pilot**
 
 Before dinner, the app should answer two questions. How much energy and protein have I logged today? Which of my usual meals fit the money and energy I have left?
 
-This is the engineering plan for [proposal v1.0](NutritionTrackerProposal.pdf). The workspace currently contains the proposal and planning documents. There is no runnable app, Git repository or deployment yet.
+Phase 1 supports local manual meals, nutrition previews, dated history, edits, copies and deletion. Food quantities use grams. No account, remote service or paid scan is involved. Spending and saved orders come in Phase 2. **Use synthetic data until export and recovery are available.** Removing the app or losing the installation key can lose the diary.
+
+## Run locally
+
+Use Node 24.24.0 (see `.nvmrc`), npm and a native Expo build. Android needs a JDK 17 and Android SDK. iOS needs macOS, Xcode and CocoaPods. Expo Go lacks SQLCipher and will show a locked screen.
+
+```sh
+nvm install
+npm ci
+npm run check
+npm run test:cipher
+npm run android
+# Alternatively, on a configured Mac
+npm run ios
+```
+
+Run commands at the workspace root. The first native run generates the platform project. Rebuild after changing native dependencies or config plugins. Use `npm start` for later Metro sessions with an installed development build. A development build can require Metro at startup. For a standalone Android test build with bundled JS, use the following from a clean checkout after installing dependencies.
+
+```sh
+cd apps/mobile
+npx expo prebuild --no-install --platform android
+cd android
+./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4
+adb install -r app/build/outputs/apk/release/app-release.apk
+cd ../../..
+npm run test:device
+```
+
+The generated APK uses a development signing key and a development app ID. Use an isolated ARM64 emulator with a fresh install and Maestro on PATH. The device flow writes and deletes synthetic records. It never clears application data. Turn off connectivity on the test target to verify cold starts. See [Phase 1 evidence and rollback](docs/phase-1.md).
+
+## Where code lives
+
+- [Route](apps/mobile/app/index.tsx) → [startup](apps/mobile/src/bootstrap/Startup.tsx) → [diary feature](apps/mobile/src/features/diary/DiaryScreen.tsx)
+- [Shared calculations](packages/core/src/index.ts) and [SQLite persistence](apps/mobile/src/platform/database.ts) have independent tests. UI components consume the diary interface.
+- [Synthetic evaluation](eval/README.md) and [contributor guide](AGENTS.md) explain how to extend and verify the project.
 
 ## Start here
 
