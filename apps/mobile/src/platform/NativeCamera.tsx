@@ -24,9 +24,10 @@ export const NativeCamera: Camera = ({ read, photo }) => {
   }
   const used = useRef(false);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) =>
-      setActive(state === "active"),
-    );
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") setReady(false);
+      setActive(state === "active");
+    });
     return () => sub.remove();
   }, []);
   if (failed || (!permission?.granted && permission?.canAskAgain === false))
@@ -79,7 +80,9 @@ export const NativeCamera: Camera = ({ read, photo }) => {
             onPress={() => crop(!tight)}
           />
           <Action
-            title={busy ? "Preparing…" : "Take photo"}
+            title={
+              !ready ? "Starting camera…" : busy ? "Preparing…" : "Take photo"
+            }
             disabled={!ready || busy}
             onPress={take}
           />

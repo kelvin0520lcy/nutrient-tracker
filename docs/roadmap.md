@@ -79,4 +79,4 @@ Keep regional databases and campus menus as references until reuse is cleared. O
 
 ### S03 infrastructure checkpoint
 
-[Testing backend](decisions/testing-backend.md) deployed with a read-only database probe and empty private access list. Sign-in, authorization, metering and concurrency controls remain pending.
+[Testing backend](decisions/testing-backend.md) deployed with a read-only database probe and empty private access list. The [Phase 3 branch](phase-3.md) adds optional sign-in, scan capture, authorisation, metering and concurrency controls for local review. Live scan deployment and paid evaluation remain pending.

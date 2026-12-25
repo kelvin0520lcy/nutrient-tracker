@@ -1,0 +1,57 @@
+appId: com.kelvinlee10.dailyplate.dev
+name: Offline capture and preview on a test device
+---
+- launchApp:
+    permissions:
+      camera: allow
+- tapOn: "Add meal"
+- tapOn: "Scan food"
+- tapOn: "Barcode"
+- inputText: "001234567890"
+- hideKeyboard
+- tapOn: "Enter label"
+- assertVisible: "001234567890"
+- tapOn: "Cancel"
+- tapOn: "Add meal"
+- tapOn: "Scan food"
+- scrollUntilVisible:
+    element: "Try sample plate"
+- tapOn: "Try sample plate"
+- tapOn: "Half portion 1"
+- scrollUntilVisible:
+    element: "Use suggestions"
+- tapOn: "Use suggestions"
+- tapOn: "Review meal"
+- assertVisible: "Review meal"
+- tapOn: "Cancel"
+- tapOn: "Add meal"
+- tapOn: "Scan food"
+- scrollUntilVisible:
+    element: "Photo of label"
+- tapOn: "Photo of label"
+- extendedWaitUntil:
+    visible:
+      text: "Take photo"
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: "Take photo"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Retake"
+    timeout: 30000
+- tapOn: "Retake"
+- tapOn: "Crop .*full square"
+- extendedWaitUntil:
+    visible:
+      text: "Take photo"
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: "Take photo"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Retake"
+    timeout: 30000
+- tapOn: "Close"
+- tapOn: "Cancel"

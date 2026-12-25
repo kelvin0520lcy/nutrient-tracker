@@ -85,6 +85,8 @@ These are logical records. Introduce physical tables with the relevant feature a
 
 ## Optional scan boundary
 
+See the [implemented Phase 3 boundary](decisions/capture.md) for the current client contract, offline behaviour and release gates. Locale, free-text notes and follow-up questions remain outside v1.
+
 **Phone** — Request camera access on demand. Preview a crop and disclose the destination before sending. Re-encode JPEG, strip and verify metadata, limit the long edge to 1,024 pixels and the file to 1,000,000 bytes. Clean temporary files on cancel, completion, error and next startup. Never upload in the background.
 
 **Contract** — A signed-in request to `POST /scan` carries a schema version, request ID, plate or label mode, crop, locale and bounded optional note. Reject URLs. The gateway validates bytes, decoded dimensions, actual image type, fields and limits independently. Generate JSON Schema from the versioned contracts and validate examples in both runtimes. Check semantic constraints separately, including conflicting serving bases.

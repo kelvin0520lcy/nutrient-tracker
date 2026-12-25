@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { View, Text, Modal, ScrollView, SafeAreaView } from "react-native";
+import { View, Text, Modal, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { barcodePattern, type Food } from "@diary/core";
 import { Action, styles as s, Field, color } from "../../ui/controls";
 

@@ -23,6 +23,7 @@ function fixture({
   denied = false,
   refusal = false,
   bad = false,
+  unreadable = false,
 } = {}) {
   const calls = [];
   async function send(url, init) {
@@ -43,7 +44,9 @@ function fixture({
             content: [
               {
                 type: refusal ? "refusal" : "output_text",
-                text: JSON.stringify(bad ? {} : example("plate")),
+                text: JSON.stringify({
+                  result: unreadable ? null : bad ? {} : example("plate"),
+                }),
               },
             ],
           },
@@ -107,7 +110,7 @@ test("kill switch, guests, invalid metadata, invalid requests and races never ca
   }
 });
 test("refusals and invalid results settle usage but never return unchecked data", async () => {
-  for (const opts of [{ refusal: true }, { bad: true }]) {
+  for (const opts of [{ refusal: true }, { bad: true }, { unreadable: true }]) {
     const f = fixture(opts);
     const r = await handle(post(), config, f.send);
     assert.equal(r.status, 502);
