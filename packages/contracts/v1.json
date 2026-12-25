@@ -1,0 +1,149 @@
+{
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "version": { "type": "number", "const": 1 },
+      "mode": { "type": "string", "enum": ["label", "plate"] },
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "image": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 1333336,
+        "format": "base64",
+        "contentEncoding": "base64",
+        "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+      }
+    },
+    "required": ["version", "mode", "id", "image"],
+    "additionalProperties": false
+  },
+  "plate": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "version": { "type": "number", "const": 1 },
+      "mode": { "type": "string", "const": "plate" },
+      "items": {
+        "minItems": 1,
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 90 },
+            "grams": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "preparation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 90
+            },
+            "alternative": {
+              "anyOf": [
+                { "type": "string", "minLength": 1, "maxLength": 90 },
+                { "type": "null" }
+              ]
+            },
+            "confidence": {
+              "type": "string",
+              "enum": ["low", "medium", "high"]
+            }
+          },
+          "required": [
+            "name",
+            "grams",
+            "preparation",
+            "alternative",
+            "confidence"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["version", "mode", "items"],
+    "additionalProperties": false
+  },
+  "label": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "version": { "type": "number", "const": 1 },
+      "mode": { "type": "string", "const": "label" },
+      "name": { "type": "string", "minLength": 1, "maxLength": 90 },
+      "basis": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000 },
+      "unit": { "type": "string", "const": "g" },
+      "energyKcal": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "proteinG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "sodiumMg": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "carbsG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "fatG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "sugarG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "fibreG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      },
+      "saturatedFatG": {
+        "anyOf": [
+          { "type": "number", "minimum": 0, "maximum": 100000 },
+          { "type": "null" }
+        ]
+      }
+    },
+    "required": [
+      "version",
+      "mode",
+      "name",
+      "basis",
+      "unit",
+      "energyKcal",
+      "proteinG",
+      "sodiumMg",
+      "carbsG",
+      "fatG",
+      "sugarG",
+      "fibreG",
+      "saturatedFatG"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -13,6 +13,7 @@ for (const root of [core, mobile, "apps/mobile/app/"]) {
 function check(file, spec) {
   if (file.startsWith(core) && !spec.startsWith("."))
     throw Error("Core cannot depend on " + spec);
+  if (spec === "@diary/contracts") return;
   if (spec === "@diary/core") return core + "index.ts";
   if (!spec.startsWith(".")) {
     if (spec.startsWith("@diary/"))

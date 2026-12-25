@@ -9,6 +9,7 @@
     "ios": "expo run:ios"
   },
   "dependencies": {
+    "@diary/contracts": "*",
     "@diary/core": "*",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/fraunces": "^0.4.3",

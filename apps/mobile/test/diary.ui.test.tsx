@@ -272,3 +272,19 @@ test("typed UPC matches a saved EAN, remains editable and needs confirmation", a
   expect(screen.getByText("100 kcal")).toBeTruthy();
   expect(diary.save).not.toHaveBeenCalled();
 });
+test("sample correction halves only rice, undo restores, cancel never writes", async () => {
+  const diary = await setup();
+  await press("Add meal");
+  await press("Scan food");
+  await press("Try sample plate");
+  await press("Half portion 1");
+  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("90");
+  expect(screen.getByLabelText("Portion 2 grams").props.value).toBe("100");
+  await press("Undo changes");
+  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("180");
+  await press("Use suggestions");
+  await press("Review meal");
+  expect(screen.getByText("Review meal")).toBeTruthy();
+  await press("Cancel");
+  expect(diary.save).not.toHaveBeenCalled();
+});
