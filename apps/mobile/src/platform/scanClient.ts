@@ -90,7 +90,7 @@ export function scanClient(
         method: "POST",
         headers: {
           ...headers,
-          "x-plate-details": "1",
+          "x-plate-details": "2",
           Authorization: "Bearer " + token,
         },
         signal,

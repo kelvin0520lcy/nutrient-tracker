@@ -116,3 +116,32 @@ test("regional suggestions require multiple clues and do not rename a dish autom
   );
   assert.equal(regionalHint("Rice", ["rice", "egg"]), undefined);
 });
+test("extra nutrients keep milligrams and zero but reject impossible sugar and saturated fat", () => {
+  const base = example("plate");
+  if (base.mode !== "plate") throw Error();
+  const item = {
+    ...base.items[0]!,
+    name: "Coconut rice",
+    sodiumMgPer100: 210,
+    fibrePer100: 1.5,
+    sugarPer100: 0,
+    saturatedFatPer100: 0.3,
+    carbsPer100: 20,
+    fatPer100: 1,
+  };
+  const read = (x: typeof item) =>
+    suggestions({ ...base, items: [x] }, [])[0]!.food.values;
+  assert.deepEqual(read(item), {
+    sodium: 210,
+    fibre: 1.5,
+    sugar: 0,
+    saturatedFat: 0.3,
+    carbs: 20,
+    fat: 1,
+  });
+  assert.equal(read({ ...item, sugarPer100: 21 }).sugar, undefined);
+  assert.equal(
+    read({ ...item, saturatedFatPer100: 3 }).saturatedFat,
+    undefined,
+  );
+});

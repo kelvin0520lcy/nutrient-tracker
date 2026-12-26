@@ -106,11 +106,16 @@ export async function handle(
     stage = "response validation";
     const result = receipt.read();
     if (!result) return reject(422);
+    const level = req.headers.get("x-plate-details");
     const payload =
-      result.mode === "plate" && req.headers.get("x-plate-details") !== "1"
-        ? {
+      result.mode !== "plate" || level === "2"
+        ? result
+        : {
             version: result.version,
             mode: result.mode,
+            ...(level === "1"
+              ? { dish: result.dish, portion: result.portion }
+              : {}),
             items: result.items.map(
               ({
                 name,
@@ -118,6 +123,8 @@ export async function handle(
                 preparation,
                 kcalPer100,
                 proteinPer100,
+                carbsPer100,
+                fatPer100,
                 alternative,
                 confidence,
               }) => ({
@@ -128,10 +135,10 @@ export async function handle(
                 proteinPer100,
                 alternative,
                 confidence,
+                ...(level === "1" ? { carbsPer100, fatPer100 } : {}),
               }),
             ),
-          }
-        : result;
+          };
     return Response.json(payload, {
       headers: { "cache-control": "no-store" },
     });

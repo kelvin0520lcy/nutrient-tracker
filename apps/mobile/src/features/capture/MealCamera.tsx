@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { AppState, View, Text, Image, ActivityIndicator } from "react-native";
 import {
   display,
+  nutrients,
   estimatePrice,
   price as displayPrice,
   scale,
@@ -447,6 +448,23 @@ function Portions({
             {t.carbs.known === list.length ? display(t.carbs.value) : "—"} g
             carbs · {t.fat.known === list.length ? display(t.fat.value) : "—"} g
             fat
+          </Text>
+        )}
+        {!invalid && (
+          <Text style={[s.note, { color: color.paper }]}>
+            {(["sodium", "fibre", "sugar", "saturatedFat"] as const)
+              .map((k) =>
+                t[k].known
+                  ? nutrients[k].label +
+                    " " +
+                    display(t[k].value) +
+                    " " +
+                    nutrients[k].unit +
+                    (t[k].known !== list.length ? " (partial)" : "")
+                  : "",
+              )
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         )}
         <Text style={[s.note, { color: color.paper }]}>
