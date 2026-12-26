@@ -73,8 +73,9 @@ export function Files({
       <>
         <Text style={s.title}>Restore diary?</Text>
         <Text style={s.text}>
-          This will replace all meals, saved orders and goals on this device.
-          Export your current diary first if you want to keep it.
+          This replaces all meals, saved orders and goals. Local meal photos
+          will be deleted. Export your current diary first if you want to keep
+          it.
         </Text>
         <View style={s.card}>
           <Text style={s.heading}>
@@ -116,8 +117,9 @@ export function Files({
         you trust. Anyone with the JSON file can read your diary.
       </Text>
       <Text style={s.note}>
-        JSON includes your diary, private foods, saved versions and goals. CSV
-        contains daily totals and coverage only.
+        Photos stay on this device and are excluded from exports. JSON includes
+        your diary, private foods, saved versions and goals. CSV contains daily
+        totals and coverage only.
       </Text>
       {(["json", "csv"] as const).map((format) => (
         <Action

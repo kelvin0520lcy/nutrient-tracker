@@ -44,6 +44,7 @@ export function startDraft(
     day,
     zone: edit?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     createdAt: edit?.createdAt ?? new Date().toISOString(),
+    photo: source?.photo,
     stall: source?.stall,
     purchase: source?.purchase,
     cost:

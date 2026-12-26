@@ -1,11 +1,6 @@
 import { keys, totals, spending, type Goals, type Order } from "@diary/core";
 import type { Meal } from "../features/diary/model";
-import {
-  repository,
-  type Connection,
-  transaction,
-  writeDetails,
-} from "./database";
+import { list, type Connection, transaction, writeDetails } from "./database";
 import { orders, targets } from "./records";
 import { backupSchema } from "./schema";
 
@@ -18,13 +13,12 @@ export type Backup = {
 };
 export const maxBytes = 5000000;
 export function dump(db: Connection): Backup {
-  const diary = repository(db);
   const days = db.getAllSync<{ day: string }>(
     "SELECT DISTINCT day FROM meals ORDER BY day",
   );
   return {
     version: 1,
-    meals: days.flatMap((row) => diary.list(row.day)),
+    meals: days.flatMap((row) => list(db, row.day, false)),
     orders: orders(db),
     goals: targets(db).history(),
     receipts: db

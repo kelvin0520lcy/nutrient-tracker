@@ -398,3 +398,23 @@ test("study estimates require a matching dish and explicit selection, scaling so
     }),
   ]);
 });
+test("only the thumbnail reaches a confirmed meal", async () => {
+  const apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{
+        thumbnail: async () => "/9j/AAAA",
+        classify: async () => [{ name: "Hainanese chicken rice", score: 0.87 }],
+      }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Hainanese chicken rice");
+  expect(apply).not.toHaveBeenCalled();
+  await press("Confirm meal");
+  expect(apply.mock.calls[0][4]).toBe("/9j/AAAA");
+});

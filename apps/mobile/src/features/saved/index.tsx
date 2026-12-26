@@ -1,6 +1,8 @@
+import { MealPhoto } from "../../ui/MealPhoto";
+import type { Meal } from "../diary/model";
 import { shortName } from "../catalogue/model";
 import { useState } from "react";
-import { Text, View, Pressable } from "react-native";
+import { Text, View, Pressable, ScrollView } from "react-native";
 import {
   servings,
   price,
@@ -14,11 +16,15 @@ import type { Library } from "../../book";
 import { Action, Field, color, styles as s } from "../../ui/controls";
 
 export function Saved({
+  recent = [],
+  reuse,
   library,
   repeat,
   create,
   edit,
 }: {
+  recent?: Meal[];
+  reuse?: (meal: Meal) => void;
   library: Library;
   repeat: (order: Order) => void;
   create: () => void;
@@ -38,6 +44,30 @@ export function Saved({
   return (
     <>
       <Text style={s.title}>Usual orders</Text>
+      {!!recent.length && reuse && (
+        <>
+          <Text style={s.kicker}>Recent photos · tap to repeat</Text>
+          <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
+            {recent.map((m) => (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  "Repeat photo " + m.items.map(shortName).join(", ")
+                }
+                style={{ width: 108, gap: 4 }}
+                onPress={() => reuse(m)}
+              >
+                <MealPhoto photo={m.photo} size={108} />
+                <Text numberOfLines={2} style={s.label}>
+                  {m.stall || m.items.map(shortName).join(", ")}
+                </Text>
+                <Text style={s.note}>{m.day}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      )}
       <Text style={s.note}>
         Choose a meal to review it. Adjust the portions for today or save a new
         version.
@@ -78,6 +108,7 @@ export function Saved({
                   ? "Recipe · " + o.portion + " g"
                   : o.stall || "Saved meal"}{" "}
               </Text>
+              <MealPhoto photo={o.photo} size={100} />
               <Text style={s.heading}>{o.title} ↗</Text>
               <Text style={s.note}>{o.foods.map(shortName).join(", ")}</Text>
               <Text style={s.number}>

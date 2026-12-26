@@ -45,6 +45,31 @@ export async function pickPlate() {
       file.delete();
   }
 }
+export async function thumbnail(photo: string) {
+  const ctx = ImageManipulator.manipulate("data:image/jpeg;base64," + photo);
+  try {
+    ctx.resize({ width: 224, height: 224 });
+    const rendered = await ctx.renderAsync();
+    try {
+      const out = await rendered.saveAsync({
+        compress: 0.68,
+        format: SaveFormat.JPEG,
+        base64: true,
+      });
+      try {
+        if (!out.base64 || out.base64.length > 130000)
+          throw Error("Thumbnail unavailable");
+        return out.base64;
+      } finally {
+        new File(out.uri).delete();
+      }
+    } finally {
+      rendered.release();
+    }
+  } finally {
+    ctx.release();
+  }
+}
 async function encode(
   image: Parameters<typeof ImageManipulator.manipulate>[0],
   width: number,

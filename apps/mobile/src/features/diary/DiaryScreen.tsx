@@ -1,3 +1,4 @@
+import { MealPhoto } from "../../ui/MealPhoto";
 import { shortName } from "../catalogue/model";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -189,6 +190,7 @@ export function DiaryScreen({
     const order: Order = {
       id: old?.id ?? uuid(),
       version: (old?.version ?? 0) + 1,
+      photo: meal.photo,
       title: old?.title ?? items.map(shortName).join(" + ").slice(0, 100),
       stall,
       purchase,
@@ -239,10 +241,11 @@ export function DiaryScreen({
               login={login}
               orders={book.library.list()}
               manual={() => form(page.draft)}
-              apply={(foods, cost, edit, dish) => {
+              apply={(foods, cost, edit, dish, photo) => {
                 const draft = {
                   ...page.draft,
                   cost,
+                  photo,
                   dish,
                   inputs: foods.map((food) => ({
                     ...food,
@@ -278,6 +281,17 @@ export function DiaryScreen({
         )}
         {page.kind === "Saved" && (
           <Saved
+            recent={diary.recentPhotos?.() ?? []}
+            reuse={(meal) => {
+              setOrigin(undefined);
+              setCreating(false);
+              const draft = startDraft(day, uuid, meal, true);
+              navigate({
+                kind: "preview",
+                draft,
+                result: review(draft, today),
+              });
+            }}
             library={book.library}
             edit={(order) => {
               setOrigin(order);
@@ -473,6 +487,7 @@ export function DiaryScreen({
             <Text style={s.note}>{page.draft.day} · Not saved yet</Text>
             <Summary items={page.result.items} />
             <Bill {...page.result.command} />
+            <MealPhoto photo={page.draft.photo} size={116} />
             <Details items={page.result.items} />
             <Action title="Back to edit" kind="light" onPress={back} />
             {!creating && (
@@ -502,6 +517,7 @@ export function DiaryScreen({
             <Text style={s.note}>{page.meal.day}</Text>
             <Summary items={page.meal.items} />
             <Bill {...page.meal} />
+            <MealPhoto photo={page.meal.photo} size={160} />
             <Details items={page.meal.items} />
             <Action
               title="Save as favourite"

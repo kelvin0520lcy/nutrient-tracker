@@ -43,6 +43,8 @@ CREATE TABLE goals (day TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL);
 `,
   `-- Version 3 guards older clients from the estimated purchase kind in details JSON.
 SELECT 1;`,
+  `CREATE TABLE meal_photos(meal TEXT PRIMARY KEY REFERENCES meals(id) ON DELETE CASCADE, jpeg TEXT NOT NULL);
+CREATE TABLE order_photos(id TEXT PRIMARY KEY, version INTEGER NOT NULL, jpeg TEXT NOT NULL, FOREIGN KEY(id,version) REFERENCES saved_orders(id,version) ON DELETE CASCADE);`,
 ];
 
 // One keyed connection owns every statement. Never yield inside the transaction.
@@ -82,13 +84,23 @@ interface Row extends Omit<Meal, "items"> {
   original: number;
   scaled: number;
 }
-function list(db: Connection, day: string) {
+export function checkPhoto(photo: string) {
+  if (photo.length > 130000 || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo))
+    throw Error("Invalid thumbnail");
+}
+export function list(
+  db: Connection,
+  day: string,
+  photos = true,
+  only?: string,
+) {
   const rows = db.getAllSync<Row>(
     `SELECT m.*,i.position,i.provenance,i.name,i.basis,i.amount,n.nutrient,n.original,n.scaled
  FROM meals m JOIN meal_items i ON m.id=i.meal
  JOIN nutrient_snapshots n ON n.meal=m.id AND n.position=i.position
- WHERE m.day=? ORDER BY m.createdAt DESC,m.id,i.position`,
+ WHERE m.day=? ${only ? "AND m.id=?" : ""} ORDER BY m.createdAt DESC,m.id,i.position`,
     day,
+    ...(only ? [only] : []),
   );
   const meals = new Map<string, Meal>();
   for (const row of rows) {
@@ -117,6 +129,13 @@ function list(db: Connection, day: string) {
         ...(JSON.parse(row.details) as Pick<Meal, "stall" | "purchase">),
         items: [],
       };
+      if (photos) {
+        const photo = db.getFirstSync<{ jpeg: string }>(
+          "SELECT jpeg FROM meal_photos WHERE meal=?",
+          id,
+        );
+        if (photo) meal.photo = photo.jpeg;
+      }
       meals.set(id, meal);
     }
     const item: Snapshot = meal.items[position] ?? {
@@ -148,6 +167,14 @@ export function repository(db: Connection): Diary {
   }
   return {
     list: (day) => list(db, day),
+    recentPhotos: () =>
+      db
+        .getAllSync<{ id: string; day: string }>(
+          `SELECT m.id,m.day FROM meals m JOIN meal_photos p ON p.meal=m.id ORDER BY m.createdAt DESC,m.id LIMIT 24`,
+        )
+        .flatMap((row) => list(db, row.day, true, row.id))
+        .filter((m, i, all) => all.findIndex((a) => a.photo === m.photo) === i)
+        .slice(0, 12),
     save({
       operation,
       id,
@@ -158,6 +185,7 @@ export function repository(db: Connection): Diary {
       foods,
       purchase,
       stall,
+      photo,
     }) {
       once(operation, () => {
         const items = preview(day, foods);
@@ -192,6 +220,11 @@ export function repository(db: Connection): Diary {
           db.runSync("DELETE FROM meal_items WHERE meal=?", id);
         }
         writeDetails(db, id, items, purchase, stall);
+        db.runSync("DELETE FROM meal_photos WHERE meal=?", id);
+        if (photo) {
+          checkPhoto(photo);
+          db.runSync("INSERT INTO meal_photos VALUES (?,?)", id, photo);
+        }
       });
     },
     remove(operation, id, revision) {

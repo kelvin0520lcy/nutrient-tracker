@@ -28,6 +28,7 @@ import {
 
 type Guess = { name: string; score: number };
 export type Vision = {
+  thumbnail?: (photo: string) => Promise<string>;
   classify?: (image: string) => Promise<Guess[]>;
   pick?: () => Promise<string | undefined>;
 };
@@ -38,7 +39,13 @@ interface Props {
   login?: Login;
   orders: Order[];
   manual: () => void;
-  apply: (foods: Food[], price: string, edit: boolean, dish?: string) => void;
+  apply: (
+    foods: Food[],
+    price: string,
+    edit: boolean,
+    dish?: string,
+    photo?: string,
+  ) => void;
 }
 export function MealCamera({
   reveal,
@@ -50,6 +57,24 @@ export function MealCamera({
   apply,
 }: Props) {
   const [photo, setPhoto] = useState("");
+  const [thumb, setThumb] = useState<string | null>(null);
+  const [keep, setKeep] = useState(true);
+  const thumbnail = vision?.thumbnail;
+  useEffect(() => {
+    if (!photo || !thumbnail) return;
+    let live = true;
+    thumbnail(photo).then(
+      (v) => {
+        if (live) setThumb(v);
+      },
+      () => {
+        if (live) setThumb("");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [photo, thumbnail]);
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [title, name] = useState("");
   const [foods, replace] = useState<Food[]>([]);
@@ -265,6 +290,8 @@ export function MealCamera({
             onPress={() => {
               cancel();
               setPhoto("");
+              setThumb(null);
+              setKeep(true);
               price("");
               sign(false);
               notify("");
@@ -332,7 +359,26 @@ export function MealCamera({
                 ))}
             </View>
           )}
-          {foods.length > 0 ? (
+          {thumbnail && foods.length > 0 && (
+            <>
+              {thumb === null ? (
+                <Text style={s.note}>Preparing photo…</Text>
+              ) : thumb ? (
+                <Action
+                  title={
+                    keep ? "Keep photo on device ✓" : "Keep photo on device"
+                  }
+                  kind="light"
+                  onPress={() => setKeep(!keep)}
+                />
+              ) : (
+                <Text style={s.note}>
+                  Photo unavailable. You can still log this meal.
+                </Text>
+              )}
+            </>
+          )}
+          {foods.length > 0 && !(thumbnail && thumb === null) ? (
             <Portions
               key={title + String(cloud)}
               foods={foods}
@@ -340,7 +386,15 @@ export function MealCamera({
               details={details}
               cost={cost}
               price={price}
-              apply={apply}
+              apply={(foods, cost, edit, dish) =>
+                apply(
+                  foods,
+                  cost,
+                  edit,
+                  dish,
+                  keep && thumb ? thumb : undefined,
+                )
+              }
               cloud={cloud}
             />
           ) : (

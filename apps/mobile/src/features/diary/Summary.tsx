@@ -1,3 +1,4 @@
+import { MealPhoto } from "../../ui/MealPhoto";
 import { useState } from "react";
 import { shortName } from "../catalogue/model";
 import { Pressable, Text, View } from "react-native";
@@ -464,6 +465,7 @@ export function DayView({
             accessibilityLabel={"Open " + names}
             onPress={() => open(m)}
           >
+            <MealPhoto photo={m.photo} size={62} />
             <View style={{ flex: 1, gap: 5 }}>
               <Text style={s.number}>{names}</Text>
               {!!m.stall && <Text style={s.note}>{m.stall}</Text>}
