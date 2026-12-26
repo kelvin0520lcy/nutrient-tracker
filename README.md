@@ -8,7 +8,7 @@ Use **Enter manually** for manual portions or search the offline catalogue. Sele
 
 **Edit goals** sets dated nutrition goals, pinned nutrients and independent SGD and MYR limits. **Progress** summarises logged days and missing values. **Settings → Backup & restore** exports private JSON backups or CSV summaries. Save files in a trusted folder. Exports are unencrypted. A confirmed restore replaces local data. Reset also destroys the device key.
 
-Tap the **centre camera** to photograph a meal or choose an existing image. Android can suggest a dish offline. For a mixed plate, sign in and explicitly send the crop for GPT analysis. Check portions and price before confirming. **Enter manually → Packaged food** keeps barcode and label tools available. See the [photo pilot decision and testing guide](docs/decisions/photo-first.md) for configuration, privacy and known limits.
+Tap the **centre camera** to photograph a meal or choose an existing image. Android can suggest a dish offline. Choose **Sign in for GPT analysis** once. That crop and future meal photos are sent automatically while signed in. Android falls back to on-device suggestions if offline or over quota. Check the estimate, choose a plate fraction and confirm. Use **Settings → Sign out on this device** for offline-only use. **Enter manually → Packaged food** keeps barcode and label tools available. See the [photo pilot decision and testing guide](docs/decisions/automatic-analysis.md) for configuration, privacy and known limits.
 
 See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
