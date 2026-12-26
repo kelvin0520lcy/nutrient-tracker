@@ -30,3 +30,6 @@ exports/
 eval/data/
 .maestro/tests/
 NutritionTrackerProposal.pdf
+
+supabase/.temp/
+supabase/.branches/
