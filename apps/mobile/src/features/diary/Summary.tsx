@@ -298,7 +298,10 @@ export function DayView({
               c === "MYR" &&
               left === null &&
               !meals.some(
-                (m) => m.purchase?.kind === "paid" && m.purchase.currency === c,
+                (m) =>
+                  m.purchase &&
+                  m.purchase.kind !== "prepaid" &&
+                  m.purchase.currency === c,
               )
             )
               return null;
@@ -310,7 +313,7 @@ export function DayView({
                 <Text style={s.number}>
                   {!meals.length || cash.missing === meals.length
                     ? c + " —"
-                    : money(cash[c], c)}
+                    : (cash.estimated[c] ? "≈ " : "") + money(cash[c], c)}
                 </Text>
                 {left !== null && (
                   <Text
@@ -326,6 +329,14 @@ export function DayView({
               </View>
             );
           })}
+          {currencies.map((c) =>
+            cash.estimated[c] ? (
+              <Text key={c + "estimate"} style={s.note}>
+                {money(cash[c] - cash.estimated[c], c)} paid ·{" "}
+                {money(cash.estimated[c], c)} estimated
+              </Text>
+            ) : null,
+          )}
           {!!cash.missing && (
             <Text style={s.note}>
               * Excludes {cash.missing} unpriced{" "}

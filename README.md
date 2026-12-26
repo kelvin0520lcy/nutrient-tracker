@@ -12,6 +12,10 @@ Tap the **centre camera** to photograph a meal or choose an existing image. Andr
 
 See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
+## Android 0.7.0 · Build 8
+
+Check the installed version in **Settings**. Back up before upgrading. The local schema advances to 3, so keep the newer app after upgrading. **Weigh meal** lets you adjust the total edible grams and compare selected Singapore dishes with published samples. A blank price creates an estimate. Enter 0 for free meals. See the [Android testing guide and measured comparisons](docs/phase-7.md) for the label warnings, sources and limitations.
+
 ## Run locally
 
 Use Node 24.24.0 (see `.nvmrc`), npm and a native Expo build. Android needs a JDK 17 and Android SDK. iOS needs macOS, Xcode and CocoaPods. Expo Go lacks SQLCipher and will show a locked screen.

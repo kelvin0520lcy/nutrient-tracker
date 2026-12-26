@@ -1,5 +1,6 @@
+import Constants from "expo-constants";
 import { useState, useEffect } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Text, View, Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { useFonts } from "expo-font";
 import { Fraunces_800ExtraBold } from "@expo-google-fonts/fraunces/800ExtraBold";
@@ -57,6 +58,17 @@ export function Startup() {
   if (diary && (loaded || fontError))
     return (
       <DiaryScreen
+        version={
+          (Constants.nativeAppVersion ??
+            Constants.expoConfig?.version ??
+            "dev") +
+          " · Build " +
+          (Constants.nativeBuildVersion ??
+            (Platform.OS === "android"
+              ? Constants.expoConfig?.android?.versionCode
+              : Constants.expoConfig?.ios?.buildNumber) ??
+            "local")
+        }
         login={login}
         vision={{ classify: recognise, pick: pickPlate }}
         camera={NativeCamera}

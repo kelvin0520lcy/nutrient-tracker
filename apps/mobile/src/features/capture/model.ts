@@ -88,6 +88,18 @@ export function suggestions(result: Result, personal: Food[]) {
           basis: 100,
           amount: item.grams,
           values: {
+            ...(item.sodiumMgPer100 != null
+              ? { sodium: item.sodiumMgPer100 }
+              : {}),
+            ...(item.fibrePer100 != null ? { fibre: item.fibrePer100 } : {}),
+            ...(item.sugarPer100 != null &&
+            item.sugarPer100 <= (item.carbsPer100 ?? 100)
+              ? { sugar: item.sugarPer100 }
+              : {}),
+            ...(item.saturatedFatPer100 != null &&
+            item.saturatedFatPer100 <= (item.fatPer100 ?? 100)
+              ? { saturatedFat: item.saturatedFatPer100 }
+              : {}),
             ...(item.carbsPer100 != null ? { carbs: item.carbsPer100 } : {}),
             ...(item.fatPer100 != null ? { fat: item.fatPer100 } : {}),
             ...(item.kcalPer100 !== null ? { energy: item.kcalPer100 } : {}),

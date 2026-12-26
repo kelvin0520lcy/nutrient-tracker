@@ -1,5 +1,6 @@
 import {
   cents,
+  estimatePrice,
   keys,
   type Currency,
   type Food,
@@ -27,6 +28,7 @@ export type Draft = Omit<Save, "foods"> & {
   cost?: string;
   currency?: Currency;
   prepaid?: boolean;
+  dish?: string;
 };
 export function startDraft(
   day: string,
@@ -49,7 +51,9 @@ export function startDraft(
         ? (source.purchase.cents / 100).toFixed(2)
         : "",
     currency:
-      source?.purchase?.kind === "paid" ? source.purchase.currency : "SGD",
+      source?.purchase && source.purchase.kind !== "prepaid"
+        ? source.purchase.currency
+        : "SGD",
     prepaid: source?.purchase?.kind === "prepaid",
     inputs: source?.items.map((food) => ({
       barcode: food.barcode,
@@ -89,7 +93,7 @@ function parse(input: Input): Food {
   };
 }
 export function review(
-  { inputs, cost, currency, prepaid, ...metadata }: Draft,
+  { inputs, cost, currency, prepaid, dish, ...metadata }: Draft,
   today: string,
 ) {
   const foods = inputs.map((input, i) => {
@@ -116,7 +120,9 @@ export function review(
               ? old.date
               : metadata.day,
         }
-      : undefined;
+      : old?.kind === "estimated" && old.currency === currency
+        ? old
+        : estimatePrice([dish ?? "", ...foods.map((f) => f.name)], currency);
   return {
     command: {
       ...metadata,

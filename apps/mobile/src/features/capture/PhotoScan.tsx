@@ -75,7 +75,17 @@ export function PhotoScan({
       <Text style={s.title}>{mode === "plate" ? "Plate" : "Label"}</Text>
       {sample && <Text style={s.kicker}>Sample only · no photo analysed</Text>}
       {result ? (
-        <Correction personal={personal} result={result} accept={accept} />
+        <>
+          {mode === "label" && !!image && (
+            <Image
+              accessibilityLabel="Scanned label"
+              resizeMode="contain"
+              style={{ width: "100%", aspectRatio: 1 }}
+              source={{ uri: "data:image/jpeg;base64," + image }}
+            />
+          )}
+          <Correction personal={personal} result={result} accept={accept} />
+        </>
       ) : image ? (
         <>
           <Image

@@ -1,3 +1,5 @@
+import { inconsistent } from "./measurement";
+import { nutrients } from "@diary/core";
 import { useState } from "react";
 import { View, Text } from "react-native";
 import type { Result } from "@diary/contracts";
@@ -34,7 +36,48 @@ export function Correction({
         return (
           <View key={i} style={s.card}>
             <Text style={s.kicker}>{note}</Text>
-            <Text style={s.heading}>{food.name}</Text>
+            {result.mode === "label" ? (
+              <>
+                <Field
+                  title="Product name"
+                  value={food.name}
+                  change={(name) =>
+                    set(rows.map((r) => ({ ...r, food: { ...r.food, name } })))
+                  }
+                />
+                <Text style={s.text}>
+                  {(
+                    [
+                      "carbs",
+                      "fat",
+                      "sodium",
+                      "sugar",
+                      "fibre",
+                      "saturatedFat",
+                    ] as const
+                  )
+                    .filter((k) => food.values[k] != null)
+                    .map(
+                      (k) =>
+                        food.values[k] +
+                        " " +
+                        nutrients[k].unit +
+                        " " +
+                        nutrients[k].label.toLowerCase(),
+                    )
+                    .join(" · ")}
+                </Text>
+                {inconsistent(food.values) && (
+                  <Text accessibilityRole="alert" style={s.number}>
+                    Check the label. The calories differ substantially from the
+                    protein, carbs and fat. Check the serving column and correct
+                    values in the editor.
+                  </Text>
+                )}
+              </>
+            ) : (
+              <Text style={s.heading}>{food.name}</Text>
+            )}
             <Text style={s.note}>
               {Object.keys(food.values).length
                 ? (food.values.energy ?? "—") +
@@ -78,7 +121,7 @@ export function Correction({
       />
       <Action
         title="Use suggestions"
-        disabled={rows.some((r) => !valid(r.grams))}
+        disabled={rows.some((r) => !valid(r.grams) || !r.food.name.trim())}
         onPress={() =>
           accept(rows.map((r) => ({ ...r.food, amount: Number(r.grams) })))
         }

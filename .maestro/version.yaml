@@ -1,0 +1,7 @@
+appId: com.kelvinlee10.dailyplate.dev
+name: Check Android test release
+---
+- launchApp
+- tapOn: "More"
+- assertVisible: "Version 0.7.0 · Build 8"
+- tapOn: "Diary"

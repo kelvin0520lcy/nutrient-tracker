@@ -48,6 +48,30 @@
               "minLength": 1,
               "maxLength": 90
             },
+            "sodiumMgPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 40000 },
+                { "type": "null" }
+              ]
+            },
+            "fibrePer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
+            },
+            "sugarPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
+            },
+            "saturatedFatPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
+            },
             "carbsPer100": {
               "anyOf": [
                 { "type": "number", "minimum": 0, "maximum": 100 },

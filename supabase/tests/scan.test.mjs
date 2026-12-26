@@ -61,6 +61,10 @@ function fixture({
                                 ...item,
                                 carbsPer100: 28,
                                 fatPer100: 0.2,
+                                sodiumMgPer100: 210,
+                                fibrePer100: 1.5,
+                                sugarPer100: 0,
+                                saturatedFatPer100: 0.1,
                               })),
                         },
                 ),
@@ -192,4 +196,18 @@ test("only clients requesting details receive dish, portion and additional nutri
   assert.equal(result.portion, "One bowl");
   assert.equal(result.items[0].carbsPer100, 28);
   assert.equal(result.observation, undefined);
+});
+test("extended nutrients are gated so previous APKs still accept the same plate", async () => {
+  for (const level of ["1", "2"]) {
+    const f = fixture(),
+      req = post();
+    req.headers.set("x-plate-details", level);
+    const r = await handle(req, config, f.send);
+    assert.equal(r.status, 200);
+    const item = (await r.json()).items[0];
+    assert.equal(item.sodiumMgPer100, level === "2" ? 210 : undefined);
+    assert.equal(item.fibrePer100, level === "2" ? 1.5 : undefined);
+    assert.equal(item.sugarPer100, level === "2" ? 0 : undefined);
+    assert.equal(item.saturatedFatPer100, level === "2" ? 0.1 : undefined);
+  }
 });

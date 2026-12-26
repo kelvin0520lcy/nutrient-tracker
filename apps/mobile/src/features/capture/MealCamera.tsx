@@ -1,7 +1,12 @@
+import { studyFood } from "./study";
+import { distribute } from "./measurement";
 import { useEffect, useState, useRef } from "react";
 import { AppState, View, Text, Image, ActivityIndicator } from "react-native";
 import {
   display,
+  nutrients,
+  estimatePrice,
+  price as displayPrice,
   scale,
   totals,
   cents,
@@ -33,7 +38,7 @@ interface Props {
   login?: Login;
   orders: Order[];
   manual: () => void;
-  apply: (foods: Food[], price: string, edit: boolean) => void;
+  apply: (foods: Food[], price: string, edit: boolean, dish?: string) => void;
 }
 export function MealCamera({
   reveal,
@@ -331,6 +336,7 @@ export function MealCamera({
             <Portions
               key={title + String(cloud)}
               foods={foods}
+              dish={title}
               details={details}
               cost={cost}
               price={price}
@@ -388,6 +394,7 @@ export function MealCamera({
 }
 
 function Portions({
+  dish,
   details,
   foods,
   apply,
@@ -395,6 +402,7 @@ function Portions({
   cost,
   price,
 }: {
+  dish: string;
   details: string[];
   foods: Food[];
   apply: Props["apply"];
@@ -414,6 +422,15 @@ function Portions({
     amount: Number(r.grams.replace(",", ".")),
   }));
   const invalid = list.some((f) => !(f.amount > 0 && f.amount <= 10000));
+  const [weight, weigh] = useState<string | null>(null);
+  const study = studyFood(dish);
+  const target = study
+    ? distribute([study.basis], weight || String(study.basis))?.[0]
+    : undefined;
+  const weights = distribute(
+    list.map((f) => f.amount),
+    weight ?? "",
+  );
   const known = list.filter((f) => Object.keys(f.values).length);
   const t = totals(invalid ? [] : known.map(scale));
   const complete = !invalid && known.length === list.length;
@@ -444,6 +461,23 @@ function Portions({
             fat
           </Text>
         )}
+        {!invalid && (
+          <Text style={[s.note, { color: color.paper }]}>
+            {(["sodium", "fibre", "sugar", "saturatedFat"] as const)
+              .map((k) =>
+                t[k].known
+                  ? nutrients[k].label +
+                    " " +
+                    display(t[k].value) +
+                    " " +
+                    nutrients[k].unit +
+                    (t[k].known !== list.length ? " (partial)" : "")
+                  : "",
+              )
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        )}
         <Text style={[s.note, { color: color.paper }]}>
           {!complete ||
           t.energy.known !== list.length ||
@@ -463,11 +497,11 @@ function Portions({
       </Text>
       <View style={s.row}>
         {[
-          [foods.length === 1 ? "½ serving" : "Half plate", 0.5],
-          [foods.length === 1 ? "One serving" : "Full plate", 1],
+          [rows.length === 1 ? "½ serving" : "Half plate", 0.5],
+          [rows.length === 1 ? "One serving" : "Full plate", 1],
           [
-            foods.length === 1 ? "2 servings" : "1½ plates",
-            foods.length === 1 ? 2 : 1.5,
+            rows.length === 1 ? "2 servings" : "1½ plates",
+            rows.length === 1 ? 2 : 1.5,
           ],
         ].map(([title, factor]) => (
           <Action
@@ -487,6 +521,81 @@ function Portions({
           />
         ))}
       </View>
+      {weight === null ? (
+        <Action title="Weigh meal" kind="light" onPress={() => weigh("")} />
+      ) : (
+        <>
+          <Text style={s.note}>
+            Exclude the container and leftovers. This scales all ingredients in
+            their current proportions. Their ratios remain estimates.
+          </Text>
+          <Field title="Net weight (g)" numeric value={weight} change={weigh} />
+          {!!weight && !weights && (
+            <Text style={s.note}>
+              Check each portion and use up to 10,000 g with at most two decimal
+              places.
+            </Text>
+          )}
+          <View style={s.row}>
+            <Action
+              title="Apply weight"
+              disabled={!weights}
+              onPress={() => {
+                if (!weights) return;
+                set(
+                  rows.map((row, i) => ({
+                    ...row,
+                    food: { ...row.food, amount: weights[i]! },
+                    grams: String(weights[i]!),
+                  })),
+                );
+                weigh(null);
+              }}
+            />
+            <Action title="Cancel" kind="light" onPress={() => weigh(null)} />
+          </View>
+          {study && (
+            <>
+              <Text style={s.number}>{study.name}</Text>
+              <Text style={s.note}>
+                One published portion weighed {study.basis} g. Replace the
+                ingredients with a single study estimate. Recipes vary. Fibre,
+                sugar and saturated fat are unavailable.
+              </Text>
+              {!!target && (
+                <Text style={s.text}>
+                  {target} g ·{" "}
+                  {display(
+                    scale({ ...study, amount: target }).scaled.energy ?? null,
+                  )}{" "}
+                  kcal ·{" "}
+                  {display(
+                    scale({ ...study, amount: target }).scaled.protein ?? null,
+                  )}{" "}
+                  g protein
+                </Text>
+              )}
+              <Action
+                title="Use study estimate"
+                kind="light"
+                disabled={!target}
+                onPress={() => {
+                  if (!target) return;
+                  set([
+                    {
+                      food: { ...study, amount: target },
+                      detail:
+                        "Scaled from Yeo et al. (2021) · See Settings for source. Undo portions restores the ingredients.",
+                      grams: String(target),
+                    },
+                  ]);
+                  weigh(null);
+                }}
+              />
+            </>
+          )}
+        </>
+      )}
       {rows.map(({ food, grams, detail }, i) => {
         const scaled =
           !invalid && Object.keys(food.values).length
@@ -543,20 +652,29 @@ function Portions({
         <Action
           kind="light"
           title="Undo portions"
-          onPress={() => set(initial())}
+          onPress={() => {
+            set(initial());
+            weigh(null);
+          }}
         />
       </View>
+      {!cost.trim() && (
+        <Text style={s.note}>
+          {displayPrice(estimatePrice([dish, ...list.map((f) => f.name)]))} if
+          blank · enter 0 for free
+        </Text>
+      )}
       {!validPrice && <Text style={s.note}>Use a price like 5.50.</Text>}
       <Action
         title="Confirm meal"
-        disabled={!complete || !validPrice}
-        onPress={() => apply(list, cost, false)}
+        disabled={!complete || !validPrice || weight !== null}
+        onPress={() => apply(list, cost, false, dish)}
       />
       <Action
         title="Edit ingredients & payment"
         kind="light"
-        disabled={invalid}
-        onPress={() => apply(list, cost, true)}
+        disabled={invalid || weight !== null}
+        onPress={() => apply(list, cost, true, dish)}
       />
     </>
   );

@@ -53,3 +53,31 @@ test("edit preserves identity and timezone, copy gets a fresh ID and an independ
   assert.equal(edit.inputs[0]!.values.protein, "1.5");
   assert.equal(source.items[0]!.values.protein, 1.5);
 });
+test("unknown amounts are estimates, never a paid bill, free and prepaid still win", () => {
+  const draft = make();
+  draft.inputs[0]!.name = "Chicken rice";
+  const meal = review(draft, day);
+  assert.deepEqual(meal.command.purchase, {
+    kind: "estimated",
+    currency: "SGD",
+    cents: 425,
+  });
+  const edit = startDraft(day, () => "draft", {
+    ...meal.command,
+    items: meal.items,
+  });
+  assert.equal(edit.cost, "");
+  assert.deepEqual(review(edit, day).command.purchase, meal.command.purchase);
+  assert.equal(
+    review({ ...draft, cost: "0" }, day).command.purchase?.kind,
+    "paid",
+  );
+  assert.equal(
+    review({ ...draft, prepaid: true }, day).command.purchase?.kind,
+    "prepaid",
+  );
+  assert.deepEqual(
+    review({ ...draft, currency: "MYR" }, day).command.purchase,
+    { kind: "estimated", currency: "MYR", cents: 850 },
+  );
+});
