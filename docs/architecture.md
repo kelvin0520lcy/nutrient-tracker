@@ -85,15 +85,15 @@ These are logical records. Introduce physical tables with the relevant feature a
 
 ## Optional scan boundary
 
-See the [implemented Phase 3 boundary](decisions/capture.md) for the current client contract, offline behaviour and release gates. Locale, free-text notes and follow-up questions remain outside v1.
+See the [automatic analysis decision](decisions/automatic-analysis.md) for the current client contract, offline behaviour and release gates. Locale, free-text notes and follow-up questions remain outside v1.
 
-**Phone** — Request camera access on demand. Preview a crop and disclose the destination before sending. Re-encode JPEG, strip and verify metadata, limit the long edge to 1,024 pixels and the file to 1,000,000 bytes. Clean temporary files on cancel, completion, error and next startup. Never upload in the background.
+**Phone** — Request camera access on demand. Disclose automatic uploads during sign-in and on the signed-in meal camera. Label uploads need a separate confirmation. Re-encode JPEG, strip and verify metadata, limit the long edge to 1,024 pixels and the file to 1,000,000 bytes. Clean temporary files on cancel, completion, error and next startup. Never upload in the background.
 
 **Contract** — A signed-in request to `POST /scan` carries a schema version, request ID, plate or label mode, crop, locale and bounded optional note. Reject URLs. The gateway validates bytes, decoded dimensions, actual image type, fields and limits independently. Generate JSON Schema from the versioned contracts and validate examples in both runtimes. Check semantic constraints separately, including conflicting serving bases.
 
 **Output** — Plate candidates contain food names, preparation, edible grams, alternatives and uncertainty. Labels contain printed numbers, units and serving basis. Neither supplies authoritative local IDs. Resolve personal corrections first, then barcode or label, aliases and ingredient matches. Offer a custom entry on a miss. Let the user adjust individual amounts, gravy, leftovers and serving fractions, with at most one optional clarification. Any small/large range is a recalculated scenario.
 
-**Failure** — Track request ID and draft revision. After 15 seconds, cancellation, a new edit or leaving the screen, invalidate the pending result. Keep manual editing available on denial, quota, refusal, invalid output or timeout. Disable provider and client automatic retries. A deliberate new scan requires a new ID and explicit action. See [gateway controls](delivery.md#paid-scan-controls).
+**Failure** — Track request ID and draft revision. After 18 seconds for meals or 15 seconds for labels, cancellation, a new edit or leaving the screen, invalidate the pending result. Keep manual editing available on denial, quota, refusal, invalid output or timeout. Disable provider and client automatic retries. A deliberate new scan requires a new ID and explicit action. See [gateway controls](delivery.md#paid-scan-controls).
 
 ## Worked extension — add a new nutrient
 

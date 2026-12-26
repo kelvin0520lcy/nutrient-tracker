@@ -31,20 +31,23 @@ const dishes: [string, Portion[]][] = [
     [noodles, egg, prawn, [169138, 45], oil, soy],
   ],
   [
-    "laksa|curry mee",
+    "laksa|叻沙|咖喱面|curry mee",
     [noodles, [170172, 70], prawn, [173424, 50], [174290, 45]],
   ],
-  ["duck rice", [rice, [172411, 100], greens, soy]],
+  [
+    "duck rice|roast duck rice|nasi itik panggang|烧鸭饭",
+    [rice, [172411, 100], greens, soy],
+  ],
   [
     "claypot chicken rice|hainanese curry rice",
     [rice, [172388, 110], greens, oil, soy],
   ],
   [
-    "chicken curry|butter chicken|ayam masak merah",
+    "chicken curry|kari ayam|咖喱鸡|butter chicken|ayam masak merah",
     [[172388, 130], [170172, 60], oil],
   ],
   ["omelette|omelet|scrambled eggs", [[172187, 110]]],
-  ["fried chicken|ayam goreng|crispy fried chicken", [[172388, 145], oil]],
+  ["fried chicken|炸鸡|ayam goreng|crispy fried chicken", [[172388, 145], oil]],
   ["kaya toast|french toast", [[167532, 60], [173410, 10], [169655, 12], egg]],
   ["chicken sandwich", [[167532, 65], chicken, [168431, 25]]],
   [
@@ -66,7 +69,7 @@ const dishes: [string, Portion[]][] = [
   ],
   ["char siu", [[168250, 130], soy, [169655, 10]]],
 ];
-export const menu = dishes.map(([names]) => names.split("|")[0]!);
+export const menu = dishes.flatMap(([names]) => names.split("|"));
 export function estimate(name: string, orders: Order[]): Food[] {
   const key = name.trim().toLowerCase();
   if (!key) return [];

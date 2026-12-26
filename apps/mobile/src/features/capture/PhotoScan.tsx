@@ -25,7 +25,9 @@ export function PhotoScan({
   login?: Login;
   sample: boolean;
 }) {
-  const [scan, setScan] = useState<Scanner>();
+  const [scan, setScan] = useState<Scanner | undefined>(() =>
+    login?.resume?.(),
+  );
   const [image, setImage] = useState("");
   const [result, setResult] = useState<Result | undefined>(() =>
     sample ? example(mode) : undefined,
@@ -117,7 +119,7 @@ export function PhotoScan({
                 kind="light"
                 title="Retake"
                 onPress={() => {
-                  setScan(undefined);
+                  setScan(() => login?.resume?.());
                   setImage("");
                   fail(false);
                 }}

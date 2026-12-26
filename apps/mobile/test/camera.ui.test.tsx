@@ -3,6 +3,13 @@ import { AppState } from "react-native";
 import { example } from "@diary/contracts";
 import { Capture, type Camera } from "../src/features/capture";
 import { Action } from "../src/ui/controls";
+const originalState = AppState.currentState;
+beforeEach(() => {
+  AppState.currentState = "active";
+});
+afterEach(() => {
+  AppState.currentState = originalState;
+});
 const camera: Camera = ({ read, photo }) => (
   <Action
     title="Test shot"
@@ -89,4 +96,122 @@ test("real photo entry runs inference, fixes portions and confirms with a price"
   expect(apply.mock.calls[0]![0][0].amount).toBe(90);
   expect(apply.mock.calls[0]![0][1].amount).toBe(110);
   expect(apply.mock.calls[0]![1]).toBe("5.50");
+});
+test("a remembered session analyses each shot once and scales the estimated plate without typing", async () => {
+  const scan = jest.fn(async () => example("plate")),
+    apply = jest.fn(),
+    classify = jest.fn();
+  const login = Object.assign(async () => scan, { resume: () => scan });
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      vision={{ classify }}
+      orders={[]}
+      manual={jest.fn()}
+      apply={apply}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("GPT · estimate");
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(classify).not.toHaveBeenCalled();
+  expect(apply).not.toHaveBeenCalled();
+  await press("Half plate");
+  await press("Confirm meal");
+  expect(
+    apply.mock.calls[0][0].map((f: { amount: number }) => f.amount),
+  ).toEqual([90, 50]);
+});
+test.each(["Scan: Scan limit reached. Use offline portions.", "offline"])(
+  "automatic fallback when %s",
+  async (reason) => {
+    const scan = jest.fn(async () => {
+        throw Error(reason);
+      }),
+      apply = jest.fn(),
+      classify = jest.fn(async () => [{ name: "Nasi lemak", score: 0.8 }]);
+    const login = Object.assign(async () => scan, { resume: () => scan });
+    await render(
+      <MealCamera
+        camera={camera}
+        login={login}
+        vision={{ classify }}
+        orders={[]}
+        manual={jest.fn()}
+        apply={apply}
+      />,
+    );
+    await press("Test shot");
+    await screen.findByText("Nasi lemak");
+    expect(scan).toHaveBeenCalledTimes(1);
+    expect(classify).toHaveBeenCalledTimes(1);
+    expect(apply).not.toHaveBeenCalled();
+  },
+);
+test("first sign in analyses the selected meal and retake reuses the session", async () => {
+  const scan = jest.fn(async () => example("plate")),
+    login = jest.fn(async () => scan);
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      orders={[]}
+      manual={jest.fn()}
+      apply={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await press("Sign in for GPT analysis");
+  await type("Email", "test@example.invalid");
+  await type("Password", "synthetic");
+  await press("Sign in");
+  await screen.findByText("GPT · estimate");
+  await press("Retake");
+  await press("Test shot");
+  await screen.findByText("GPT · estimate");
+  expect(scan).toHaveBeenCalledTimes(2);
+  expect(login).toHaveBeenCalledTimes(1);
+});
+test("a camera result delivered in the background never starts an upload", async () => {
+  const before = AppState.currentState;
+  AppState.currentState = "background";
+  try {
+    const scan = jest.fn(async () => example("plate")),
+      login = Object.assign(async () => scan, { resume: () => scan });
+    await render(
+      <MealCamera
+        camera={camera}
+        login={login}
+        orders={[]}
+        manual={jest.fn()}
+        apply={jest.fn()}
+      />,
+    );
+    await press("Test shot");
+    expect(scan).not.toHaveBeenCalled();
+  } finally {
+    AppState.currentState = before;
+  }
+});
+test("an unreadable cloud result keeps a usable local estimate and its source visible", async () => {
+  const scan = jest.fn(async () => {
+    throw Error("Scan: GPT couldn’t identify food in this crop.");
+  });
+  const login = Object.assign(async () => scan, { resume: () => scan });
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      vision={{ classify: async () => [{ name: "Nasi lemak", score: 0.9 }] }}
+      orders={[]}
+      manual={jest.fn()}
+      apply={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Offline estimate");
+  expect(screen.getByText("Nasi lemak")).toBeTruthy();
+  expect(screen.getByText(/couldn’t identify food/)).toBeTruthy();
+  expect(scan).toHaveBeenCalledTimes(1);
 });

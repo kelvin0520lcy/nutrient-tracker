@@ -45,3 +45,16 @@ test("personal corrections override default portions without mutating the saved 
   result[0]!.amount = 44;
   assert.equal(foods[0]!.amount, 88);
 });
+test("regional names select the same editable portions", () => {
+  for (const names of [
+    ["fried rice", "nasi goreng", "炒饭"],
+    ["laksa", "叻沙"],
+    ["roast duck rice", "nasi itik panggang", "烧鸭饭"],
+    ["chicken curry", "kari ayam", "咖喱鸡"],
+  ]) {
+    const base = estimate(names[0]!, []);
+    assert.ok(base.length > 1);
+    for (const other of names.slice(1))
+      assert.deepEqual(estimate(other, []), base);
+  }
+});

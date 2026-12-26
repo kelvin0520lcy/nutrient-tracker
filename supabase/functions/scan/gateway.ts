@@ -47,6 +47,7 @@ export async function handle(
   const auth = req.headers.get("authorization");
   if (!auth?.startsWith("Bearer ")) return reject(401);
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(13500)]);
+  let stage = "identity";
   try {
     const identity = await send(cfg.url + "/auth/v1/user", {
       headers: { apikey: cfg.publicKey, authorization: auth },
@@ -72,6 +73,7 @@ export async function handle(
       return response.json();
     }
     if (signal.aborted) return reject(408);
+    stage = "reservation";
     const status = await rpc(
       "reserve_scan",
       { snapshot: cfg.model, ceiling: charge(cfg, cfg.maxInput, maxOutput) },
@@ -88,7 +90,9 @@ export async function handle(
               : 429,
       );
     if (signal.aborted) return reject(408);
+    stage = "provider";
     const receipt = await analyse(cfg, data.mode, data.image, send, signal);
+    stage = "settlement";
     const settled = await rpc(
       "settle_scan",
       {
@@ -99,10 +103,14 @@ export async function handle(
       AbortSignal.timeout(2000),
     );
     if (settled !== true) return reject(503);
-    return Response.json(receipt.read(), {
+    stage = "response validation";
+    const result = receipt.read();
+    if (!result) return reject(422);
+    return Response.json(result, {
       headers: { "cache-control": "no-store" },
     });
   } catch {
-    return reject(502);
+    console.warn("Scan failed during " + stage);
+    return reject(signal.aborted ? 504 : 502);
   }
 }

@@ -1,5 +1,7 @@
 # Photo-first Android pilot · 0.4.0
 
+See [0.5.0 automatic analysis](automatic-analysis.md) for the current sign-in, upload and testing flow.
+
 ## Decision and scope
 
 S01–S04 make the centre camera the shortest path to a draft. Use the system picker through expo-image-picker or grant camera permission. Only Confirm meal writes the diary. The local diary schema and encryption key stay unchanged. Q01 ranks saved orders within remaining calories and same-currency spend by protein per dollar. Incomplete totals can hide suggestions.
