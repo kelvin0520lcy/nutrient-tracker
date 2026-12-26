@@ -1,3 +1,4 @@
+import { localPortion } from "./localPortion";
 import { studyFood } from "./study";
 import { distribute } from "./measurement";
 import { useEffect, useState, useRef } from "react";
@@ -78,6 +79,7 @@ export function MealCamera({
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [title, name] = useState("");
   const [foods, replace] = useState<Food[]>([]);
+  const [original, remember] = useState<Food[]>();
   const [portion, setPortion] = useState("");
   const [details, setDetails] = useState<string[]>([]);
   const [cost, price] = useState("");
@@ -122,7 +124,15 @@ export function MealCamera({
     setDetails([]);
     name(dish);
     remote(false);
-    replace(estimate(dish, orders));
+    const raw = estimate(dish, orders);
+    remember(undefined);
+    if (orders.some((o) => o.title.toLowerCase() === dish.trim().toLowerCase()))
+      replace(raw);
+    else {
+      const adjusted = localPortion(dish, raw);
+      replace(adjusted.foods);
+      if (adjusted.note) setPortion(adjusted.note);
+    }
     notify("");
     search("");
   }
@@ -143,7 +153,20 @@ export function MealCamera({
           result,
           orders.flatMap((o) => o.foods).filter((f) => !f.batch),
         );
-        replace(rows.map((r) => r.food));
+        const raw = rows.map((r) => r.food);
+        const adjusted =
+          result.mode === "plate"
+            ? localPortion(
+                result.dish ?? "",
+                raw,
+                [
+                  result.portion,
+                  ...result.items.flatMap((i) => [i.name, i.preparation]),
+                ].join(" "),
+              )
+            : { foods: raw, note: undefined };
+        replace(adjusted.foods);
+        if (adjusted.note) remember(raw);
         remote(true);
         if (result.mode === "plate") {
           name(
@@ -158,7 +181,11 @@ export function MealCamera({
             result.items.map((item) => item.name),
           );
           setPortion(
-            [hint ? "Possible local dish · " + hint : undefined, result.portion]
+            [
+              hint ? "Possible local dish · " + hint : undefined,
+              result.portion,
+              adjusted.note,
+            ]
               .filter(Boolean)
               .join("\n"),
           );
@@ -345,6 +372,17 @@ export function MealCamera({
             </Text>
           )}
           {!!portion && <Text style={s.note}>{portion}</Text>}
+          {original && (
+            <Action
+              kind="light"
+              title="Use original photo estimate"
+              onPress={() => {
+                replace(original);
+                remember(undefined);
+                setPortion("Using original photo estimate.");
+              }}
+            />
+          )}
           {!cloud && guesses.length > 0 && (
             <View style={s.row}>
               {guesses
@@ -380,7 +418,7 @@ export function MealCamera({
           )}
           {foods.length > 0 && !(thumbnail && thumb === null) ? (
             <Portions
-              key={title + String(cloud)}
+              key={title + String(cloud) + String(!!original)}
               foods={foods}
               dish={title}
               details={details}

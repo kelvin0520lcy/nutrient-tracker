@@ -88,13 +88,14 @@ test("real photo entry runs inference, fixes portions and confirms with a price"
   await press("Test shot");
   await screen.findByText("Hainanese chicken rice");
   expect(classify).toHaveBeenCalledWith("AAAA");
+  expect(screen.getByText("About 412 g in total")).toBeTruthy();
   await press("Half White rice");
-  expect(screen.getByLabelText("White rice grams").props.value).toBe("90");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("107.79");
   await type("Meal price", "5.50");
   expect(apply).not.toHaveBeenCalled();
   await press("Confirm meal");
-  expect(apply.mock.calls[0]![0][0].amount).toBe(90);
-  expect(apply.mock.calls[0]![0][1].amount).toBe(110);
+  expect(apply.mock.calls[0]![0][0].amount).toBe(107.79);
+  expect(apply.mock.calls[0]![0][1].amount).toBe(131.75);
   expect(apply.mock.calls[0]![1]).toBe("5.50");
 });
 test("a remembered session analyses each shot once and scales the estimated plate without typing", async () => {
@@ -328,7 +329,7 @@ test("net food weight anchors serving controls and never saves on its own", asyn
   await press("Half plate");
   expect(screen.getByLabelText("White rice grams").props.value).toBe("135");
   await press("Undo portions");
-  expect(screen.getByLabelText("White rice grams").props.value).toBe("180");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("215.58");
   expect(apply).not.toHaveBeenCalled();
 });
 test("inconsistent label shows the suspect numbers and lets me correct the product name", async () => {
