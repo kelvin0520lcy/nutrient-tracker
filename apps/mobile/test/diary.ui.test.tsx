@@ -80,6 +80,7 @@ test("manual confirmation, partial coverage, edit, copy and delete", async () =>
   await type("Food 2 eaten grams", "100");
   await type("Food 2 Energy", "0");
   await type("Food 2 Protein", "0");
+  await press("Food 2 more nutrients");
   await type("Food 2 Sodium", "200");
   await press("Review meal");
   expect(screen.getByText("200 mg")).toBeTruthy();
@@ -226,6 +227,7 @@ test("making a recipe from catalogue food stays out of the diary", async () => {
   await fireEvent.press(screen.getByText(/Rice, white, long-grain/));
   await press("Review meal");
   await press("Name saved meal");
+  await press("Recipe options");
   await press("Recipe");
   await type("Order name", "Rice batch");
   await type("Cooked batch (g)", "120");

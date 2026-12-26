@@ -29,14 +29,15 @@ export function scanClient(
       if (!reply.ok)
         throw Error(
           "Scan: " +
-            (
+            ((
               {
                 401: "Sign in again.",
                 403: "Pilot access hasn’t been granted.",
                 429: "Scan limit reached. Use offline portions.",
                 503: "GPT is offline. Use the local estimate.",
               } as Record<number, string>
-            )[reply.status] || "No result",
+            )[reply.status] ??
+              "No reliable result. Retake or use manual entry."),
         );
       return parseResult(mode, await reply.json());
     };

@@ -5,10 +5,13 @@ import type { CameraView } from "expo-camera";
 import { cleanJpeg } from "@diary/contracts";
 
 export function discardPhotos() {
-  const dir = new Directory(Paths.cache, "ImageManipulator");
-  if (dir.exists)
-    for (const entry of dir.list())
-      if (entry instanceof File && /\.jpe?g$/i.test(entry.name)) entry.delete();
+  for (const cache of ["ImageManipulator", "ImagePicker"]) {
+    const dir = new Directory(Paths.cache, cache);
+    if (dir.exists)
+      for (const entry of dir.list())
+        if (entry instanceof File && /\.jpe?g$/i.test(entry.name))
+          entry.delete();
+  }
 }
 export async function capture(camera: CameraView, tight: boolean) {
   const image = await camera.takePictureAsync({
@@ -35,7 +38,7 @@ export async function pickPlate() {
   } finally {
     if (
       file.uri.startsWith(
-        new Directory(Paths.cache, "ImagePicker").uri + "/",
+        new Directory(Paths.cache, "ImagePicker").uri.replace(/\/$/, "") + "/",
       ) &&
       file.exists
     )

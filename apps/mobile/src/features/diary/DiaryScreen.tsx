@@ -1,3 +1,4 @@
+import { shortName } from "../catalogue/model";
 import { useState, useEffect } from "react";
 import {
   AppState,
@@ -179,12 +180,7 @@ export function DiaryScreen({
     const order: Order = {
       id: old?.id ?? uuid(),
       version: (old?.version ?? 0) + 1,
-      title:
-        old?.title ??
-        items
-          .map((i) => i.name)
-          .join(" + ")
-          .slice(0, 100),
+      title: old?.title ?? items.map(shortName).join(" + ").slice(0, 100),
       stall,
       purchase,
       foods: recipe && !creating ? old.foods : foods,

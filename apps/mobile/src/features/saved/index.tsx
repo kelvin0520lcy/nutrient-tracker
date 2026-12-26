@@ -1,3 +1,4 @@
+import { shortName } from "../catalogue/model";
 import { useState } from "react";
 import { Text, View, Pressable } from "react-native";
 import {
@@ -76,12 +77,9 @@ export function Saved({
                 {o.yieldGrams
                   ? "Recipe · " + o.portion + " g"
                   : o.stall || "Saved meal"}{" "}
-                / v{o.version}
               </Text>
               <Text style={s.heading}>{o.title} ↗</Text>
-              <Text style={s.note}>
-                {o.foods.map((f) => f.name).join(", ")}
-              </Text>
+              <Text style={s.note}>{o.foods.map(shortName).join(", ")}</Text>
               <Text style={s.number}>
                 {display(n.energy.value)} kcal · {display(n.protein.value)} g
                 protein
@@ -145,6 +143,7 @@ export function SaveOrder({
   save: (order: Order) => void;
 }) {
   const [title, setTitle] = useState(base.title);
+  const [advanced, toggle] = useState(!!base.yieldGrams);
   const [batch, setBatch] = useState(!!base.yieldGrams);
   const [yieldText, setYield] = useState(String(base.yieldGrams ?? ""));
   const [portion, setPortion] = useState(String(base.portion ?? ""));
@@ -184,7 +183,14 @@ export function SaveOrder({
           placeholder="e.g. Morning toast"
         />
       </View>
-      {!base.foods.some((f) => f.batch) && (
+      {!base.foods.some((f) => f.batch) && !advanced && (
+        <Action
+          title="Recipe options"
+          kind="light"
+          onPress={() => toggle(true)}
+        />
+      )}
+      {advanced && !base.foods.some((f) => f.batch) && (
         <View style={s.row}>
           <Action
             kind={batch ? "light" : "primary"}
