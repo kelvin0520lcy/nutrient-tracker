@@ -40,6 +40,7 @@ export function Startup() {
     Condensed: BarlowCondensed_700Bold,
   });
   const [retry, setRetry] = useState(0);
+  const [resetFailed, markResetFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [diary, setDiary] = useState<Awaited<ReturnType<typeof openDiary>>>();
   useEffect(() => {
@@ -76,11 +77,17 @@ export function Startup() {
         diary={diary.diary}
         book={diary}
         uuid={randomUUID}
-        onReset={() => {
-          login?.signOut?.();
+        onReset={(completed) => {
+          try {
+            login?.signOut?.();
+          } catch {
+            completed = false;
+          }
+          markResetFailed(!completed);
+          setFailed(!completed);
           opening = undefined;
           setDiary(undefined);
-          setRetry((n) => n + 1);
+          if (completed) setRetry((n) => n + 1);
         }}
       />
     );
@@ -91,15 +98,23 @@ export function Startup() {
       </View>
       {failed ? (
         <>
-          <Text style={styles.title}>Diary locked</Text>
+          <Text style={styles.title}>
+            {resetFailed ? "Reset incomplete" : "Diary locked"}
+          </Text>
+          {resetFailed && (
+            <Text accessibilityRole="alert" style={styles.text}>
+              Deletion could not be verified. Retry to reopen the diary and
+              check what remains before using the app.
+            </Text>
+          )}
           <Text style={styles.text}>
-            We couldn’t open the encrypted diary. Unlock your device and retry.
-            Use a native Daily Plate build with SQLCipher. Keep the app
-            installed to preserve your data.
+            Unlock your device and retry. Use a native Daily Plate build with
+            SQLCipher. Keep the app installed to preserve your data.
           </Text>
           <Action
             title="Retry"
             onPress={() => {
+              markResetFailed(false);
               setFailed(false);
               setRetry(retry + 1);
             }}

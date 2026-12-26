@@ -1,6 +1,7 @@
+import { projectedPrice } from "./draft";
 import { useState } from "react";
 import { View, Text } from "react-native";
-import { estimatePrice, price, keys, nutrients, type Food } from "@diary/core";
+import { price, keys, nutrients, type Food } from "@diary/core";
 import { Action, Field, styles as s } from "../../ui/controls";
 import { type Draft, type Input, empty } from "./draft";
 import { SearchFoods } from "../catalogue";
@@ -249,15 +250,7 @@ export function Editor({
             ? "Already paid. Excluded from daily cash spending."
             : draft.cost?.trim()
               ? "Enter 0 for a free meal."
-              : price(
-                  draft.purchase?.kind === "estimated" &&
-                    draft.purchase.currency === draft.currency
-                    ? draft.purchase
-                    : estimatePrice(
-                        [draft.dish ?? "", ...inputs.map((f) => f.name)],
-                        draft.currency,
-                      ),
-                ) + " if blank. Enter 0 for free."}
+              : price(projectedPrice(draft)) + " if blank. Enter 0 for free."}
         </Text>
       </View>
     </>

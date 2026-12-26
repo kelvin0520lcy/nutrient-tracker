@@ -308,3 +308,41 @@ test("daily sodium is explained and unpinned nutrients are discoverable", async 
   await press("More nutrients");
   expect(screen.getByText(/19 g to go/)).toBeTruthy();
 });
+
+test("leaving the erase screen invalidates the confirmation", async () => {
+  const reset = jest.fn();
+  await setup({ archive: { reset, exportFile: jest.fn(), pick: jest.fn() } });
+  await press("More");
+  await press("Backup & restore");
+  await press("Reset local data");
+  await type("Type ERASE to confirm", "ERASE");
+  await press("Keep diary");
+  await press("Reset local data");
+  expect(
+    screen.getByRole("button", { name: "Erase this device" }),
+  ).toBeDisabled();
+  expect(reset).not.toHaveBeenCalled();
+});
+
+import { Files } from "../src/features/backup";
+test("failed erasure is reported separately from success", async () => {
+  const reset = jest.fn();
+  await render(
+    <Files
+      archive={{
+        reset: async () => {
+          throw Error("unavailable");
+        },
+        pick: jest.fn(),
+        exportFile: jest.fn(),
+      }}
+      lock={jest.fn()}
+      reset={reset}
+      done={jest.fn()}
+    />,
+  );
+  await press("Reset local data");
+  await type("Type ERASE to confirm", "ERASE");
+  await press("Erase this device");
+  expect(reset).toHaveBeenCalledWith(false);
+});

@@ -64,7 +64,7 @@ export function DiaryScreen({
   vision?: Vision;
   camera?: Camera;
   version: string;
-  onReset: () => void;
+  onReset: (completed: boolean) => void;
 }) {
   const [today, setToday] = useState(() => localDay(new Date()));
   const [day, setDay] = useState(today);
