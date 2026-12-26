@@ -66,3 +66,53 @@ test("unlisted dishes use editable model estimates without claiming catalogue pr
   assert.equal(item.food.values.energy, 175);
   assert.equal(item.food.values.protein, 9);
 });
+test("generic rice, flavoured rice and fried chicken do not inherit unrelated plain food values", () => {
+  const result = example("plate");
+  if (result.mode !== "plate") throw Error();
+  for (const [name, preparation] of [
+    ["rice", "cooked in coconut milk"],
+    ["white rice", "fried with egg"],
+    ["chicken breast", "breaded and fried"],
+    ["Snickers Mini", "wrapped chocolate"],
+  ] as const) {
+    const item: (typeof result.items)[number] = {
+      ...result.items[0]!,
+      name,
+      preparation,
+      grams: 10,
+      kcalPer100: 490,
+      proteinPer100: 7,
+      carbsPer100: 60,
+      fatPer100: 25,
+    };
+    const food: import("@diary/core").Food = suggestions(
+      { ...result, items: [item] },
+      [],
+    )[0]!.food;
+    assert.equal(food.name, name);
+    assert.equal(food.source, undefined);
+    assert.equal(food.values.carbs, 60);
+    assert.equal(food.values.fat, 25);
+  }
+});
+import { regionalHint } from "../src/features/capture/model";
+test("regional suggestions require multiple clues and do not rename a dish automatically", () => {
+  assert.equal(
+    regionalHint("Curry noodle soup", ["rice noodles", "coconut curry broth"]),
+    "Laksa",
+  );
+  assert.equal(
+    regionalHint("Chicken rice-style plate", [
+      "white rice",
+      "sambal",
+      "anchovies",
+      "peanuts",
+    ]),
+    "Nasi lemak",
+  );
+  assert.equal(
+    regionalHint("Nasi lemak", ["rice", "sambal", "anchovies"]),
+    undefined,
+  );
+  assert.equal(regionalHint("Rice", ["rice", "egg"]), undefined);
+});

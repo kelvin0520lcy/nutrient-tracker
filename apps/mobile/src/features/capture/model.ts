@@ -4,7 +4,7 @@ export type Camera = ComponentType<{
   photo?: (image: string) => void;
 }>;
 import type { Mode, Result } from "@diary/contracts";
-import { search } from "../catalogue/model";
+import { ingredient } from "../catalogue/model";
 import type { Food, Values } from "@diary/core";
 export type Login = ((
   email: string,
@@ -19,6 +19,35 @@ export type Scanner = (
   image: string,
   signal: AbortSignal,
 ) => Promise<Result>;
+// Search ranking is useful for human choices, but is not a food identity check.
+function plainFood(name: string, preparation: string) {
+  const key = name.trim().toLowerCase();
+  if (
+    /fried|breaded|battered|sauce|glaz|butter|oil|seasoned|coconut|skin.on|stuffed|syrup|gravy|stock|sweetened|marinat|dressing|raw meat/i.test(
+      preparation,
+    )
+  )
+    return;
+  const plain: Record<string, number> = {
+    "white rice": 168878,
+    "brown rice": 169704,
+    "chicken breast": 171477,
+    "chicken thigh": 172388,
+    cucumber: 168409,
+    "boiled egg": 173424,
+    "hard-boiled egg": 173424,
+    "rice noodles": 168914,
+    prawns: 175180,
+    shrimp: 175180,
+    peanuts: 173807,
+    "cooking oil": 172336,
+  };
+  if (!Object.hasOwn(plain, key)) return;
+  if (/chicken/.test(key) && !/roast|grill|bake/i.test(preparation)) return;
+  if (/rice|noodles/.test(key) && !/plain|cooked|steam|boil/i.test(preparation))
+    return;
+  return ingredient(plain[key]!);
+}
 export function suggestions(result: Result, personal: Food[]) {
   if (result.mode === "label") {
     const values: Values = {};
@@ -47,12 +76,11 @@ export function suggestions(result: Result, personal: Food[]) {
     ];
   }
   return result.items.map((item) => {
-    const match =
-      personal.find(
-        (food) => food.name.toLowerCase() === item.name.toLowerCase(),
-      ) ??
-      search(item.name + " " + item.preparation)[0] ??
-      search(item.name)[0];
+    const saved = personal.find(
+      (food) =>
+        food.name.trim().toLowerCase() === item.name.trim().toLowerCase(),
+    );
+    const match = saved ?? plainFood(item.name, item.preparation);
     const food: Food = match
       ? { ...match, amount: item.grams }
       : {
@@ -60,6 +88,8 @@ export function suggestions(result: Result, personal: Food[]) {
           basis: 100,
           amount: item.grams,
           values: {
+            ...(item.carbsPer100 != null ? { carbs: item.carbsPer100 } : {}),
+            ...(item.fatPer100 != null ? { fat: item.fatPer100 } : {}),
             ...(item.kcalPer100 !== null ? { energy: item.kcalPer100 } : {}),
             ...(item.proteinPer100 !== null
               ? { protein: item.proteinPer100 }
@@ -68,6 +98,7 @@ export function suggestions(result: Result, personal: Food[]) {
         };
     return {
       food,
+      origin: saved ? "Saved recipe" : match ? "USDA" : "GPT estimate",
       note:
         item.name +
         " · " +
@@ -78,6 +109,24 @@ export function suggestions(result: Result, personal: Food[]) {
         (item.alternative ? " · possibly " + item.alternative : ""),
     };
   });
+}
+export function regionalHint(dish: string, items: string[]) {
+  const clues = items.join(" ").toLowerCase();
+  if (
+    !/lemak/i.test(dish) &&
+    /\brice\b/.test(clues) &&
+    /sambal/.test(clues) &&
+    /anchov|ikan bilis|peanut/.test(clues)
+  )
+    return "Nasi lemak";
+  if (
+    !/laksa/i.test(dish) &&
+    /noodle|mee|vermicelli/.test(clues) &&
+    /coconut/.test(clues) &&
+    /curry|chili|chilli/.test(clues)
+  )
+    return "Laksa";
+  return undefined;
 }
 export function timedScan(
   scan: Scanner,

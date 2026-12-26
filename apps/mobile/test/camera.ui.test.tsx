@@ -215,3 +215,65 @@ test("an unreadable cloud result keeps a usable local estimate and its source vi
   expect(screen.getByText(/couldn’t identify food/)).toBeTruthy();
   expect(scan).toHaveBeenCalledTimes(1);
 });
+test("mini snack keeps its specific name, serving and per-item macros when adjusted", async () => {
+  const base = example("plate");
+  if (base.mode !== "plate") throw Error();
+  const scan = jest.fn(async () => ({
+    ...base,
+    dish: "Snickers Mini",
+    portion: "One wrapped mini bar",
+    items: [
+      {
+        ...base.items[0]!,
+        name: "Snickers Mini",
+        preparation: "chocolate bar",
+        alternative: null,
+        grams: 10,
+        kcalPer100: 490,
+        proteinPer100: 7,
+        carbsPer100: 60,
+        fatPer100: 25,
+      },
+    ],
+  }));
+  const login = Object.assign(async () => scan, { resume: () => scan }),
+    apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      orders={[]}
+      manual={jest.fn()}
+      apply={apply}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("One wrapped mini bar");
+  expect(screen.getAllByText("Snickers Mini").length).toBeGreaterThan(0);
+  expect(screen.getByText(/6 g carbs.*2.5 g fat/)).toBeTruthy();
+  await type("Snickers Mini grams", "20");
+  expect(screen.getByText(/12 g carbs.*5 g fat/)).toBeTruthy();
+  await press("Confirm meal");
+  expect(apply.mock.calls[0][0][0].name).toBe("Snickers Mini");
+  expect(apply.mock.calls[0][0][0].amount).toBe(20);
+});
+test("weak offline noodle guess is offered without preselecting a meal", async () => {
+  const classify = async () => [
+    { name: "Khao soi", score: 75 / 256 },
+    { name: "Char kway teow", score: 31 / 256 },
+  ];
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{ classify }}
+      orders={[]}
+      manual={jest.fn()}
+      apply={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText(/Unsure/);
+  expect(screen.queryByText("Confirm meal")).toBeNull();
+  await press("Char kway teow");
+  expect(screen.getByText("Confirm meal")).toBeTruthy();
+});
