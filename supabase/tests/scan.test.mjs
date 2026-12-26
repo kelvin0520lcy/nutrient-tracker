@@ -52,8 +52,16 @@ function fixture({
                     : bad
                       ? {}
                       : {
+                          dish: "Chicken rice",
+                          portion: "One bowl",
                           observation: empty ? "table" : "rice and chicken",
-                          items: empty ? [] : example("plate").items,
+                          items: empty
+                            ? []
+                            : example("plate").items.map((item) => ({
+                                ...item,
+                                carbsPer100: 28,
+                                fatPer100: 0.2,
+                              })),
                         },
                 ),
               },
@@ -147,7 +155,12 @@ test("a plate requests visible evidence and estimated amounts without a nullable
   await handle(post(), config, f.send);
   const payload = f.calls[2].payload;
   const schema = payload.text.format.schema;
-  assert.deepEqual(schema.required, ["observation", "items"]);
+  assert.deepEqual(schema.required, [
+    "observation",
+    "dish",
+    "portion",
+    "items",
+  ]);
   assert.equal(schema.properties.items.minItems, 0);
   assert.ok(schema.properties.items.items.required.includes("grams"));
   assert.doesNotMatch(payload.instructions, /null result/i);
@@ -166,4 +179,17 @@ test("no food and illegible labels settle once and return actionable status, not
     assert.equal(f.calls.length, 4);
     assert.equal(f.calls[3].payload.cost, 26);
   }
+});
+
+test("only clients requesting details receive dish, portion and additional nutrients", async () => {
+  const f = fixture();
+  const req = post();
+  req.headers.set("x-plate-details", "1");
+  const r = await handle(req, config, f.send);
+  assert.equal(r.status, 200);
+  const result = await r.json();
+  assert.equal(result.dish, "Chicken rice");
+  assert.equal(result.portion, "One bowl");
+  assert.equal(result.items[0].carbsPer100, 28);
+  assert.equal(result.observation, undefined);
 });
