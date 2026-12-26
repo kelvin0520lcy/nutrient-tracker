@@ -83,6 +83,10 @@ These are logical records. Introduce physical tables with the relevant feature a
 - Calculate spending separately in SGD and MYR. Treat prepaid as zero additional cash, retain its status and show separately from free and unknown prices. Display incomplete spending when any price is missing. Never imply that a partial total guarantees affordability.
 - Apply inclusive remaining cash and energy limits in the selected currency. Rank eligible positive prices by protein per dollar, then lower price and stable ID. Display unknown price, missing nutrition, free and prepaid options separately with reasons. Show price date and assumptions. A protein target is a progress goal by default.
 
+## Local photo ownership
+
+The [photo retention decision](decisions/local-meal-photos.md) adds encrypted thumbnails and captions to confirmed meals. Archived food data stays independent of local photos. Repeating a photographed entry never needs a new scan.
+
 ## Optional scan boundary
 
 See the [automatic analysis decision](decisions/automatic-analysis.md) for the current client contract, offline behaviour and release gates. Locale, free-text notes and follow-up questions remain outside v1.

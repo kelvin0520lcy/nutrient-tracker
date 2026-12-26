@@ -438,3 +438,30 @@ test("manual fallback after a missed recognition keeps the photo unless declined
   await press("Enter manually");
   expect(manual).toHaveBeenLastCalledWith(undefined);
 });
+test("regional photo correction is reversible without another scan", async () => {
+  const base = example("plate");
+  if (base.mode !== "plate") throw Error();
+  const scan = jest.fn(async () => ({
+    ...base,
+    dish: "Hainanese chicken rice",
+    portion: "one typical plate",
+    items: base.items.map((f, i) => ({ ...f, grams: i === 0 ? 300 : 200 })),
+  }));
+  const login = Object.assign(async () => scan, { resume: () => scan }),
+    apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      orders={[]}
+      manual={jest.fn()}
+      apply={apply}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("About 478 g in total");
+  await press("Use original photo estimate");
+  expect(screen.getByText("About 500 g in total")).toBeTruthy();
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(apply).not.toHaveBeenCalled();
+});
