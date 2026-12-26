@@ -1,3 +1,4 @@
+import { distribute } from "./measurement";
 import { useEffect, useState, useRef } from "react";
 import { AppState, View, Text, Image, ActivityIndicator } from "react-native";
 import {
@@ -420,6 +421,11 @@ function Portions({
     amount: Number(r.grams.replace(",", ".")),
   }));
   const invalid = list.some((f) => !(f.amount > 0 && f.amount <= 10000));
+  const [weight, weigh] = useState<string | null>(null);
+  const weights = distribute(
+    list.map((f) => f.amount),
+    weight ?? "",
+  );
   const known = list.filter((f) => Object.keys(f.values).length);
   const t = totals(invalid ? [] : known.map(scale));
   const complete = !invalid && known.length === list.length;
@@ -510,6 +516,41 @@ function Portions({
           />
         ))}
       </View>
+      {weight === null ? (
+        <Action title="Weigh meal" kind="light" onPress={() => weigh("")} />
+      ) : (
+        <>
+          <Text style={s.note}>
+            Exclude the container and leftovers. This scales all ingredients in
+            their current proportions. Their ratios remain estimates.
+          </Text>
+          <Field title="Net weight (g)" numeric value={weight} change={weigh} />
+          {!!weight && !weights && (
+            <Text style={s.note}>
+              Check each portion and use up to 10,000 g with at most two decimal
+              places.
+            </Text>
+          )}
+          <View style={s.row}>
+            <Action
+              title="Apply weight"
+              disabled={!weights}
+              onPress={() => {
+                if (!weights) return;
+                set(
+                  rows.map((row, i) => ({
+                    ...row,
+                    food: { ...row.food, amount: weights[i]! },
+                    grams: String(weights[i]!),
+                  })),
+                );
+                weigh(null);
+              }}
+            />
+            <Action title="Cancel" kind="light" onPress={() => weigh(null)} />
+          </View>
+        </>
+      )}
       {rows.map(({ food, grams, detail }, i) => {
         const scaled =
           !invalid && Object.keys(food.values).length
@@ -566,7 +607,10 @@ function Portions({
         <Action
           kind="light"
           title="Undo portions"
-          onPress={() => set(initial())}
+          onPress={() => {
+            set(initial());
+            weigh(null);
+          }}
         />
       </View>
       {!cost.trim() && (
@@ -578,13 +622,13 @@ function Portions({
       {!validPrice && <Text style={s.note}>Use a price like 5.50.</Text>}
       <Action
         title="Confirm meal"
-        disabled={!complete || !validPrice}
+        disabled={!complete || !validPrice || weight !== null}
         onPress={() => apply(list, cost, false, dish)}
       />
       <Action
         title="Edit ingredients & payment"
         kind="light"
-        disabled={invalid}
+        disabled={invalid || weight !== null}
         onPress={() => apply(list, cost, true, dish)}
       />
     </>

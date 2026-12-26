@@ -302,3 +302,66 @@ test("correcting an unsure dish refocuses the result and removes discarded guess
   expect(screen.queryByText("Ramen")).toBeNull();
   expect(screen.getByText("Confirm meal")).toBeTruthy();
 });
+
+import { Correction } from "../src/features/capture/Correction";
+test("net food weight anchors serving controls and never saves on its own", async () => {
+  const apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{
+        classify: async () => [{ name: "Hainanese chicken rice", score: 0.87 }],
+      }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Hainanese chicken rice");
+  await press("Weigh meal");
+  await type("Net weight (g)", "-2");
+  expect(screen.getByRole("button", { name: "Apply weight" })).toBeDisabled();
+  await type("Net weight (g)", "516");
+  await press("Apply weight");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("270");
+  await press("Half plate");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("135");
+  await press("Undo portions");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("180");
+  expect(apply).not.toHaveBeenCalled();
+});
+test("inconsistent label shows the suspect numbers and lets me correct the product name", async () => {
+  const base = example("label");
+  if (base.mode !== "label") throw Error();
+  const accept = jest.fn();
+  await render(
+    <Correction
+      result={{
+        ...base,
+        name: "Product of Malaysia",
+        basis: 250,
+        energyKcal: 560,
+        proteinG: 15,
+        fatG: 16,
+        carbsG: 30,
+      }}
+      personal={[]}
+      accept={accept}
+    />,
+  );
+  expect(screen.getByText(/Check the label/)).toBeTruthy();
+  expect(screen.getByText(/30 g carbohydrate/)).toBeTruthy();
+  await type("Product name", "Rice tray");
+  await press("Use suggestions");
+  expect(accept.mock.calls[0][0][0].name).toBe("Rice tray");
+});
+import { distribute, inconsistent } from "../src/features/capture/measurement";
+test("shares conserve weight, invalid weights cannot zero an ingredient", () => {
+  expect(distribute([1, 1, 1], "10,01")).toEqual([3.34, 3.33, 3.34]);
+  expect(distribute([1, 100], "0.01")).toBeUndefined();
+  expect(inconsistent({ energy: 400, protein: 4 })).toBe(false);
+  expect(inconsistent({ energy: 400, protein: 10, carbs: 45, fat: 20 })).toBe(
+    false,
+  );
+});
