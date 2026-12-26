@@ -194,3 +194,24 @@ test("a camera result delivered in the background never starts an upload", async
     AppState.currentState = before;
   }
 });
+test("an unreadable cloud result keeps a usable local estimate and its source visible", async () => {
+  const scan = jest.fn(async () => {
+    throw Error("Scan: GPT couldn’t identify food in this crop.");
+  });
+  const login = Object.assign(async () => scan, { resume: () => scan });
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      vision={{ classify: async () => [{ name: "Nasi lemak", score: 0.9 }] }}
+      orders={[]}
+      manual={jest.fn()}
+      apply={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Offline estimate");
+  expect(screen.getByText("Nasi lemak")).toBeTruthy();
+  expect(screen.getByText(/couldn’t identify food/)).toBeTruthy();
+  expect(scan).toHaveBeenCalledTimes(1);
+});

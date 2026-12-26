@@ -123,3 +123,23 @@ test("after quota denial another shot stays local for the same Singapore day", a
     await assert.rejects(scan("plate", "AAAA", signal), /limit reached/);
   assert.equal(sent, 1);
 });
+test("unreadable photos, timeouts and upstream failures have distinct guidance", async () => {
+  for (const [status, message] of [
+    [422, /identify food/],
+    [502, /service/],
+    [504, /timed out/],
+    [400, /photo format/],
+  ] as const) {
+    const client = scanClient(
+      "sb_publishable_test",
+      () => crypto.randomUUID(),
+      async (url) =>
+        String(url).includes("/token")
+          ? Response.json({ access_token: "session" })
+          : new Response(null, { status }),
+    )!;
+    const signal = new AbortController().signal;
+    const scan = await client("test@example.invalid", "synthetic", signal);
+    await assert.rejects(scan("plate", "AAAA", signal), message);
+  }
+});

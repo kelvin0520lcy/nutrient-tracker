@@ -100,13 +100,21 @@ export function scanClient(
           "Scan: " +
             ((
               {
+                400: "Unsupported photo format. Take a fresh photo.",
                 401: "Sign in again.",
+                408: "The scan timed out.",
+                409: "This shot was already submitted.",
+                422:
+                  mode === "plate"
+                    ? "GPT couldn’t identify food in this crop."
+                    : "The nutrition label was unclear.",
+                502: "The analysis service couldn’t complete this scan.",
+                504: "GPT timed out.",
                 403: "Pilot access hasn’t been granted.",
                 429: "Scan limit reached. Use offline portions.",
                 503: "GPT is offline. Use the local estimate.",
               } as Record<number, string>
-            )[reply.status] ??
-              "No reliable result. Retake or use manual entry."),
+            )[reply.status] ?? "The scan service is unavailable."),
         );
       return parseResult(mode, await reply.json());
     };

@@ -138,7 +138,11 @@ export function MealCamera({
         notify((reason + " Choose a dish below or enter it manually.").trim());
     } catch {
       if (!op.signal.aborted)
-        notify("Device recognition unavailable. Choose a dish below.");
+        notify(
+          (
+            reason + " Device recognition unavailable. Choose a dish below."
+          ).trim(),
+        );
     } finally {
       if (active.current === op) {
         active.current = null;
@@ -197,7 +201,13 @@ export function MealCamera({
         />
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={s.kicker}>
-            {cloud ? "GPT · estimate" : "On this phone"}
+            {cloud
+              ? "GPT · estimate"
+              : busy
+                ? "Analysing…"
+                : foods.length
+                  ? "Offline estimate"
+                  : "On this phone"}
           </Text>
           <Action
             title="Retake"
@@ -247,7 +257,7 @@ export function MealCamera({
           {!!message && (
             <Text
               accessibilityRole="alert"
-              style={[s.text, { color: color.red }]}
+              style={foods.length ? s.note : [s.text, { color: color.red }]}
             >
               {message}
             </Text>
@@ -278,7 +288,8 @@ export function MealCamera({
             />
           ) : (
             <Text style={s.note}>
-              No matching portion yet. Search for a dish or enter it manually.
+              Try a well-lit photo with the whole meal inside the square, or
+              search for a dish below.
             </Text>
           )}
           {!cloud && (
