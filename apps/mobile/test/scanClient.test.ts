@@ -105,3 +105,21 @@ test("offline refresh keeps the session but a revoked refresh removes it without
   await assert.rejects(scan("plate", "AAAA", new AbortController().signal));
   assert.equal(saved, "");
 });
+test("after quota denial another shot stays local for the same Singapore day", async () => {
+  let sent = 0;
+  const client = scanClient(
+    "sb_publishable_test",
+    () => crypto.randomUUID(),
+    async (url) => {
+      if (String(url).includes("/token"))
+        return Response.json({ access_token: "session" });
+      sent++;
+      return new Response(null, { status: 429 });
+    },
+  )!;
+  const signal = new AbortController().signal;
+  const scan = await client("me@example.invalid", "synthetic", signal);
+  for (let n = 0; n < 2; n++)
+    await assert.rejects(scan("plate", "AAAA", signal), /limit reached/);
+  assert.equal(sent, 1);
+});

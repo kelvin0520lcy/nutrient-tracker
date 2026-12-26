@@ -13,9 +13,13 @@ export function scanClient(
   let access = "",
     expires = 0,
     generation = 0;
+  // Match the ledger's Singapore calendar without depending on the phone's zone.
+  const pilotDay = () => Math.floor((Date.now() + 8 * 3600000) / 86400000);
+  let limitedDay: number | undefined;
   let refreshing: Promise<void> | undefined;
   function signOut() {
     generation++;
+    limitedDay = undefined;
     access = "";
     expires = 0;
     refreshing = undefined;
@@ -66,6 +70,9 @@ export function scanClient(
     const id = generation;
     return async (mode, image, signal) => {
       if (id !== generation || signal.aborted) throw Error("Cancelled");
+      const day = pilotDay();
+      if (limitedDay === day)
+        throw Error("Scan: Scan limit reached. Use offline portions.");
       if (!access || Date.now() >= expires) {
         const refresh_token = vault?.read();
         if (!refresh_token) throw Error("Scan: Sign in again.");
@@ -86,6 +93,7 @@ export function scanClient(
         body: JSON.stringify(body),
       });
       if (id !== generation) throw Error("Signed out");
+      if (reply.status === 429) limitedDay = day;
       if (reply.status === 401) expires = 0;
       if (!reply.ok)
         throw Error(

@@ -3,6 +3,13 @@ import { AppState } from "react-native";
 import { example } from "@diary/contracts";
 import { Capture, type Camera } from "../src/features/capture";
 import { Action } from "../src/ui/controls";
+const originalState = AppState.currentState;
+beforeEach(() => {
+  AppState.currentState = "active";
+});
+afterEach(() => {
+  AppState.currentState = originalState;
+});
 const camera: Camera = ({ read, photo }) => (
   <Action
     title="Test shot"
@@ -165,4 +172,25 @@ test("first sign in analyses the selected meal and retake reuses the session", a
   await screen.findByText("GPT · estimate");
   expect(scan).toHaveBeenCalledTimes(2);
   expect(login).toHaveBeenCalledTimes(1);
+});
+test("a camera result delivered in the background never starts an upload", async () => {
+  const before = AppState.currentState;
+  AppState.currentState = "background";
+  try {
+    const scan = jest.fn(async () => example("plate")),
+      login = Object.assign(async () => scan, { resume: () => scan });
+    await render(
+      <MealCamera
+        camera={camera}
+        login={login}
+        orders={[]}
+        manual={jest.fn()}
+        apply={jest.fn()}
+      />,
+    );
+    await press("Test shot");
+    expect(scan).not.toHaveBeenCalled();
+  } finally {
+    AppState.currentState = before;
+  }
 });

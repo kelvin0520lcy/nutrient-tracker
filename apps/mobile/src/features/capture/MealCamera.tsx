@@ -60,7 +60,9 @@ export function MealCamera({
     active.current = null;
     lock("");
   }
+  const mounted = useRef(true);
   useEffect(() => {
+    mounted.current = true;
     const sub = AppState.addEventListener("change", (v) => {
       if (v !== "active" && active.current) {
         cancel();
@@ -70,6 +72,7 @@ export function MealCamera({
     return () => {
       active.current?.abort();
       active.current = null;
+      mounted.current = false;
       sub.remove();
     };
   }, []);
@@ -80,20 +83,13 @@ export function MealCamera({
     notify("");
     search("");
   }
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   async function inspect(image: string, scanner = scan) {
     if (!image || !mounted.current || active.current) return;
     setPhoto(image);
     setGuesses([]);
     select("");
     let reason = "";
-    if (scanner) {
+    if (scanner && AppState.currentState === "active") {
       const op = new AbortController();
       active.current = op;
       lock("Estimating foods and portions…");
@@ -115,7 +111,7 @@ export function MealCamera({
         reason =
           error instanceof Error && error.message.startsWith("Scan: ")
             ? error.message.slice(6)
-            : "GPT unavailable. Checking this phone instead.";
+            : "GPT unavailable. Using offline recognition.";
         if (login?.resume && !login.resume()) setScan(undefined);
       } finally {
         if (active.current === op) {
@@ -209,6 +205,7 @@ export function MealCamera({
             onPress={() => {
               cancel();
               setPhoto("");
+              price("");
               sign(false);
               notify("");
             }}
