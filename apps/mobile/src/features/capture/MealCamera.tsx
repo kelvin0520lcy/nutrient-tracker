@@ -80,13 +80,54 @@ export function MealCamera({
     notify("");
     search("");
   }
-  async function inspect(image: string) {
-    if (!image) return;
-    cancel();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  async function inspect(image: string, scanner = scan) {
+    if (!image || !mounted.current || active.current) return;
     setPhoto(image);
     setGuesses([]);
     select("");
-    if (!vision?.classify) return;
+    let reason = "";
+    if (scanner) {
+      const op = new AbortController();
+      active.current = op;
+      lock("Estimating foods and portions…");
+      try {
+        const result = await timedScan(scanner, "plate", image, op, 18000);
+        if (active.current !== op || op.signal.aborted) return;
+        const rows = suggestions(
+          result,
+          orders.flatMap((o) => o.foods).filter((f) => !f.batch),
+        );
+        replace(rows.map((r) => r.food));
+        remote(true);
+        name("Your plate");
+        if (rows.some((r) => r.note.includes("low confidence")))
+          notify("Check uncertain items before saving.");
+        return;
+      } catch (error) {
+        if (active.current !== op) return;
+        reason =
+          error instanceof Error && error.message.startsWith("Scan: ")
+            ? error.message.slice(6)
+            : "GPT unavailable. Checking this phone instead.";
+        if (login?.resume && !login.resume()) setScan(undefined);
+      } finally {
+        if (active.current === op) {
+          active.current = null;
+          lock("");
+        }
+      }
+    }
+    if (!vision?.classify) {
+      notify(reason);
+      return;
+    }
     const op = new AbortController();
     active.current = op;
     lock("Checking on this phone…");
@@ -94,47 +135,14 @@ export function MealCamera({
       const list = await vision.classify(image);
       if (op.signal.aborted) return;
       setGuesses(list);
-      if (list[0] && list[0].score >= 0.25) select(list[0].name);
-      else notify("I’m unsure. Choose a dish below or use GPT.");
+      if (list[0] && list[0].score >= 0.25) {
+        select(list[0].name);
+        notify(reason);
+      } else
+        notify((reason + " Choose a dish below or enter it manually.").trim());
     } catch {
       if (!op.signal.aborted)
-        notify("Device recognition unavailable. Choose a dish or use GPT.");
-    } finally {
-      if (active.current === op) {
-        active.current = null;
-        lock("");
-      }
-    }
-  }
-  async function send() {
-    if (!scan || active.current || AppState.currentState !== "active") return;
-    const op = new AbortController();
-    active.current = op;
-    lock("Identifying ingredients…");
-    notify("");
-    try {
-      const result = await timedScan(scan, "plate", photo, op, 30000);
-      if (op.signal.aborted) return;
-      const rows = suggestions(
-        result,
-        orders.flatMap((o) => o.foods).filter((f) => !f.batch),
-      );
-      replace(rows.map((r) => r.food));
-      remote(true);
-      name("Your plate");
-      setGuesses([]);
-      notify(
-        rows.some((r) => r.note.includes("low confidence"))
-          ? "Some items are uncertain. Check them before saving."
-          : "",
-      );
-    } catch (e) {
-      if (active.current === op)
-        notify(
-          e instanceof Error && e.message.startsWith("Scan: ")
-            ? e.message.slice(6)
-            : "Couldn’t analyse this plate. Check access or use the offline estimate.",
-        );
+        notify("Device recognition unavailable. Choose a dish below.");
     } finally {
       if (active.current === op) {
         active.current = null;
@@ -146,6 +154,13 @@ export function MealCamera({
     return (
       <>
         <Text style={s.title}>What’s on your plate?</Text>
+        {scan && (
+          <Text style={s.note}>
+            GPT auto · Each meal photo you take or choose goes to OpenAI via
+            Supabase. Keep faces out of frame. Sign out in Settings for offline
+            only.
+          </Text>
+        )}
         {Lens && (
           <View
             style={{
@@ -208,11 +223,12 @@ export function MealCamera({
         </>
       ) : (
         <>
-          {!cloud && login && (
+          {!cloud && login && !scan && (
             <>
               <Text style={s.note}>
-                For mixed meals, send only this crop via Supabase to OpenAI.
-                Check for faces first. OpenAI may retain it for up to 30 days.
+                Sign in once to analyse this and future meal photos
+                automatically. Check for faces first. OpenAI may retain it for
+                up to 30 days.
               </Text>
               {signing ? (
                 <SignIn
@@ -220,12 +236,13 @@ export function MealCamera({
                   done={(fn) => {
                     setScan(() => fn);
                     sign(false);
+                    void inspect(photo, fn);
                   }}
                 />
               ) : (
                 <Action
-                  title={scan ? "Send crop to GPT" : "Sign in for GPT analysis"}
-                  onPress={scan ? send : () => sign(true)}
+                  title="Sign in for GPT analysis"
+                  onPress={() => sign(true)}
                 />
               )}
             </>
@@ -361,9 +378,39 @@ function Portions({
           t.protein.known !== list.length
             ? "Partial totals · check missing values"
             : cloud
-              ? "AI estimates · check ingredients and portions"
+              ? "Estimated serving · adjust only if needed"
               : "Typical portions · not measured from the photo"}
         </Text>
+      </View>
+      <Text style={s.number}>
+        {invalid
+          ? "Check portions"
+          : "About " +
+            Math.round(list.reduce((sum, f) => sum + f.amount, 0)) +
+            " g in total"}
+      </Text>
+      <View style={s.row}>
+        {[
+          ["Half plate", 0.5],
+          ["Full plate", 1],
+          ["1½ plates", 1.5],
+        ].map(([title, factor]) => (
+          <Action
+            key={title}
+            title={String(title)}
+            kind="light"
+            onPress={() =>
+              set(
+                rows.map((r) => ({
+                  ...r,
+                  grams: String(
+                    Math.round(r.food.amount * Number(factor) * 100) / 100,
+                  ),
+                })),
+              )
+            }
+          />
+        ))}
       </View>
       {rows.map(({ food, grams }, i) => {
         const label = shortName(food);
