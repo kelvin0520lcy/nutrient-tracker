@@ -1,17 +1,20 @@
 import { useState } from "react";
 import { View, Text } from "react-native";
-import { keys, nutrients } from "@diary/core";
+import { keys, nutrients, type Food } from "@diary/core";
 import { Action, Field, styles as s } from "../../ui/controls";
 import { type Draft, type Input, empty } from "./draft";
+import { SearchFoods } from "../catalogue";
 import { shift } from "./model";
 
 function ItemEditor({
   input,
+  personal,
   index,
   update,
   remove,
 }: {
   input: Input;
+  personal: Food[];
   index: number;
   update: (input: Input) => void;
   remove?: () => void;
@@ -31,64 +34,107 @@ function ItemEditor({
           />
         )}
       </View>
-      <View style={s.row}>
-        <Field
-          title="Name"
-          label={prefix + " name"}
-          placeholder="e.g. Peanut butter"
-          value={input.name}
-          change={(name) => update({ ...input, name })}
-        />
-      </View>
-      <View style={s.row}>
-        <Field
-          numeric
-          title="Label basis (g)"
-          label={prefix + " label grams"}
-          value={input.basis}
-          change={(basis) => update({ ...input, basis })}
-        />
-        <Field
-          numeric
-          title="Eaten (g)"
-          label={prefix + " eaten grams"}
-          value={input.amount}
-          change={(amount) => update({ ...input, amount })}
-        />
-      </View>
-      <Text style={s.note}>
-        Enter nutrients per {input.basis || "…"} g on the label. Leave unknown
-        values blank.
-      </Text>
-      <View style={s.row}>
-        {keys.slice(0, more ? keys.length : 3).map((key) => (
-          <Field
-            key={key}
-            numeric
-            title={nutrients[key].label + " (" + nutrients[key].unit + ")"}
-            label={prefix + " " + nutrients[key].label}
-            value={input.values[key] ?? ""}
-            placeholder="—"
-            change={(text) =>
-              update({ ...input, values: { ...input.values, [key]: text } })
+      {input.batch ? (
+        <>
+          <Text style={s.heading}>{input.name}</Text>
+          <Text style={s.note}>
+            Adjust your portion of this {input.basis} g batch. Edit ingredients
+            in Saved.
+          </Text>
+          <View style={s.row}>
+            <Field
+              numeric
+              title="Eaten (g)"
+              label={prefix + " eaten grams"}
+              value={input.amount}
+              change={(amount) => update({ ...input, amount })}
+            />
+          </View>
+        </>
+      ) : (
+        <>
+          <SearchFoods
+            personal={personal}
+            choose={(food) =>
+              update({
+                name: food.name,
+                basis: String(food.basis),
+                amount: String(food.amount),
+                source: food.source,
+                values: Object.fromEntries(
+                  Object.entries(food.values).map(([k, v]) => [k, String(v)]),
+                ),
+              })
             }
           />
-        ))}
-      </View>
-      <Action
-        kind="light"
-        title={more ? "Fewer nutrients" : "More nutrients"}
-        onPress={() => setMore(!more)}
-      />
+
+          {input.source && (
+            <Text style={s.note}>
+              USDA · {input.source.id} · {input.source.revision}
+            </Text>
+          )}
+          <View style={s.row}>
+            <Field
+              title="Name"
+              label={prefix + " name"}
+              placeholder="e.g. Peanut butter"
+              value={input.name}
+              change={(name) => update({ ...input, name, source: undefined })}
+            />
+          </View>
+          <View style={s.row}>
+            <Field
+              numeric
+              title="Label basis (g)"
+              label={prefix + " label grams"}
+              value={input.basis}
+              change={(basis) => update({ ...input, basis, source: undefined })}
+            />
+            <Field
+              numeric
+              title="Eaten (g)"
+              label={prefix + " eaten grams"}
+              value={input.amount}
+              change={(amount) => update({ ...input, amount })}
+            />
+          </View>
+          <Text style={s.note}>
+            Enter nutrients per {input.basis || "…"} g on the label. Leave
+            unknown values blank.
+          </Text>
+          <View style={s.row}>
+            {keys.slice(0, more ? keys.length : 3).map((key) => (
+              <Field
+                key={key}
+                numeric
+                title={nutrients[key].label + " (" + nutrients[key].unit + ")"}
+                label={prefix + " " + nutrients[key].label}
+                value={input.values[key] ?? ""}
+                placeholder="—"
+                change={(text) =>
+                  update({ ...input, values: { ...input.values, [key]: text } })
+                }
+              />
+            ))}
+          </View>
+          <Action
+            kind="light"
+            title={more ? "Fewer nutrients" : "More nutrients"}
+            onPress={() => setMore(!more)}
+          />
+        </>
+      )}
     </View>
   );
 }
 export function Editor({
   draft,
+  personal,
   change,
   today,
 }: {
   draft: Draft;
+  personal: Food[];
   change: (draft: Draft) => void;
   today: string;
 }) {
@@ -116,6 +162,7 @@ export function Editor({
       </View>
       {inputs.map((input, i) => (
         <ItemEditor
+          personal={personal}
           key={i}
           input={input}
           index={i}
@@ -133,11 +180,60 @@ export function Editor({
           }
         />
       ))}
-      <Action
-        kind="light"
-        title="Add food"
-        onPress={() => change({ ...draft, inputs: [...inputs, empty()] })}
-      />
+      {!inputs[0]?.batch && (
+        <Action
+          kind="light"
+          title="Add food"
+          onPress={() => change({ ...draft, inputs: [...inputs, empty()] })}
+        />
+      )}
+      <View style={s.card}>
+        <Text style={s.heading}>The bill</Text>
+        <View style={s.row}>
+          {(["SGD", "MYR", "Prepaid"] as const).map((c) => (
+            <Action
+              key={c}
+              title={c}
+              kind={
+                (draft.prepaid ? c === "Prepaid" : c === draft.currency)
+                  ? "primary"
+                  : "light"
+              }
+              onPress={() =>
+                change({
+                  ...draft,
+                  prepaid: c === "Prepaid",
+                  currency: c === "Prepaid" ? draft.currency : c,
+                })
+              }
+            />
+          ))}
+        </View>
+        {!draft.prepaid && (
+          <View style={s.row}>
+            <Field
+              numeric
+              title={"Price (" + draft.currency + ")"}
+              placeholder="Unknown"
+              value={draft.cost ?? ""}
+              change={(cost) => change({ ...draft, cost })}
+            />
+          </View>
+        )}
+        <View style={s.row}>
+          <Field
+            title="Stall or place"
+            placeholder="Optional"
+            value={draft.stall ?? ""}
+            change={(stall) => change({ ...draft, stall })}
+          />
+        </View>
+        <Text style={s.note}>
+          {draft.prepaid
+            ? "Already paid. Excluded from daily cash spending."
+            : "Leave blank for unknown. Enter 0 for a free meal."}
+        </Text>
+      </View>
     </>
   );
 }

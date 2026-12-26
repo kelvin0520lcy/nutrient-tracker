@@ -1,7 +1,15 @@
-import { cents,keys,type Currency, type Food, type Values, type Nutrient } from "@diary/core";
+import {
+  cents,
+  keys,
+  type Currency,
+  type Food,
+  type Values,
+  type Nutrient,
+} from "@diary/core";
 import { preview, type Meal, type Save } from "./model";
 export interface Input {
- source?:Food["source"]; batch?:boolean;
+  source?: Food["source"];
+  batch?: boolean;
   name: string;
   basis: string;
   amount: string;
@@ -13,7 +21,12 @@ export const empty = (): Input => ({
   amount: "",
   values: {},
 });
-export type Draft = Omit<Save, "foods"> & { inputs: Input[] };
+export type Draft = Omit<Save, "foods"> & {
+  inputs: Input[];
+  cost?: string;
+  currency?: Currency;
+  prepaid?: boolean;
+};
 export function startDraft(
   day: string,
   uuid: () => string,
@@ -28,11 +41,18 @@ export function startDraft(
     day,
     zone: edit?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     createdAt: edit?.createdAt ?? new Date().toISOString(),
-    stall:source?.stall,purchase:source?.purchase,
-    cost:source?.purchase?.kind==="paid"?(source.purchase.cents/100).toFixed(2):"",
-    currency:source?.purchase?.kind==="paid"?source.purchase.currency:"SGD",prepaid:source?.purchase?.kind==="prepaid",
+    stall: source?.stall,
+    purchase: source?.purchase,
+    cost:
+      source?.purchase?.kind === "paid"
+        ? (source.purchase.cents / 100).toFixed(2)
+        : "",
+    currency:
+      source?.purchase?.kind === "paid" ? source.purchase.currency : "SGD",
+    prepaid: source?.purchase?.kind === "prepaid",
     inputs: source?.items.map((food) => ({
-      source:food.source,batch:food.batch,
+      source: food.source,
+      batch: food.batch,
       name: food.name,
       basis: String(food.basis),
       amount: String(food.amount),
@@ -57,13 +77,18 @@ function parse(input: Input): Food {
   if (!input.amount.trim() || !input.basis.trim())
     throw Error("Enter both gram amounts.");
   return {
-    source:input.source,batch:input.batch,name: input.name,
+    source: input.source,
+    batch: input.batch,
+    name: input.name,
     basis: decimal(input.basis),
     amount: decimal(input.amount),
     values,
   };
 }
-export function review({ inputs,cost,currency,prepaid, ...metadata }: Draft, today: string) {
+export function review(
+  { inputs, cost, currency, prepaid, ...metadata }: Draft,
+  today: string,
+) {
   const foods = inputs.map((input, i) => {
     try {
       return parse(input);
@@ -73,7 +98,29 @@ export function review({ inputs,cost,currency,prepaid, ...metadata }: Draft, tod
   });
   const items = preview(metadata.day, foods);
   if (metadata.day > today) throw Error("Choose today or an earlier date.");
-  const old=metadata.purchase
- const purchase:Save["purchase"]=prepaid?{kind:"prepaid"}:cost?.trim()?{kind:"paid",currency:currency??"SGD",cents:cents(cost),date:old?.kind==="paid"&&old.cents===cents(cost)&&old.currency===currency?old.date:metadata.day}:undefined
- return { command: { ...metadata, foods,purchase,stall:metadata.stall?.trim()||undefined }, items };
+  const old = metadata.purchase;
+  const purchase: Save["purchase"] = prepaid
+    ? { kind: "prepaid" }
+    : cost?.trim()
+      ? {
+          kind: "paid",
+          currency: currency ?? "SGD",
+          cents: cents(cost),
+          date:
+            old?.kind === "paid" &&
+            old.cents === cents(cost) &&
+            old.currency === currency
+              ? old.date
+              : metadata.day,
+        }
+      : undefined;
+  return {
+    command: {
+      ...metadata,
+      foods,
+      purchase,
+      stall: metadata.stall?.trim() || undefined,
+    },
+    items,
+  };
 }

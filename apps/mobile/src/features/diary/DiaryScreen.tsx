@@ -12,10 +12,19 @@ import { Action, styles as s, color } from "../../ui/controls";
 import { localDay, StaleMeal, type Meal, type Diary } from "./model";
 import { startDraft, review, type Draft } from "./draft";
 import { Editor } from "./Editor";
-import { DayView, Details, Summary } from "./Summary";
+import { type Order, servings, scale } from "@diary/core";
+import type { Book } from "../../book";
+import { Navigation, Masthead, type Tab } from "../../ui/Navigation";
+import { Saved, SaveOrder } from "../saved";
+import { GoalEditor } from "../goals";
+import { WeekView } from "../insights";
+import { Files } from "../backup";
+import { DayView, Details, Summary, Bill } from "./Summary";
 
 type Screen =
   | { kind: "list" }
+  | { kind: "Saved" | "Week" | "More" | "goals" | "backup" }
+  | { kind: "saveOrder"; order: Order; replace: boolean }
   | { kind: "details" | "delete"; meal: Meal; operation: string }
   | { kind: "form"; draft: Draft }
   | { kind: "preview"; draft: Draft; result: ReturnType<typeof review> };
@@ -31,25 +40,35 @@ function read(diary: Diary, day: string) {
 export function DiaryScreen({
   diary,
   uuid,
+  book,
+  onReset,
 }: {
   diary: Diary;
   uuid: () => string;
+  book: Book;
+  onReset: () => void;
 }) {
   const [today, setToday] = useState(() => localDay(new Date()));
   const [day, setDay] = useState(today);
   const [meals, setMeals] = useState(() => read(diary, day));
   const [page, setPage] = useState<Screen>({ kind: "list" });
+  const [busy, lock] = useState(false);
+  const [origin, setOrigin] = useState<Order>();
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<Error>();
   const navigate = (next: Screen) => {
     setError(undefined);
     setPage(next);
   };
   function show(date: string) {
+    setOrigin(undefined);
+    setCreating(false);
     setDay(date);
     setMeals(read(diary, date));
     navigate({ kind: "list" });
   }
   function back() {
+    if (busy) return;
     if (page.kind === "preview") navigate({ kind: "form", draft: page.draft });
     else if (page.kind === "delete") navigate({ ...page, kind: "details" });
     else show(day);
@@ -105,6 +124,67 @@ export function DiaryScreen({
     }
   }
   const form = (draft: Draft) => navigate({ kind: "form", draft });
+  const tab: Tab | undefined =
+    page.kind === "list"
+      ? "Diary"
+      : page.kind === "Saved" || page.kind === "Week" || page.kind === "More"
+        ? page.kind
+        : undefined;
+  function select(next: Tab) {
+    setOrigin(undefined);
+    setCreating(false);
+    if (next === "Diary") show(today);
+    else if (next === "Add") form(startDraft(day, uuid));
+    else navigate({ kind: next });
+  }
+  function repeat(o: Order) {
+    setOrigin(o);
+    setCreating(false);
+    const draft = startDraft(
+      day,
+      uuid,
+      {
+        ...o,
+        id: o.id,
+        revision: 0,
+        day,
+        createdAt: "",
+        zone: "",
+        items: servings(o).map(scale),
+      },
+      true,
+    );
+    navigate({ kind: "preview", draft, result: review(draft, today) });
+  }
+  function saveOrder(meal: Meal, replace = false) {
+    const old = replace ? origin : undefined;
+    const { items, stall, purchase } = meal;
+    const recipe = old?.yieldGrams !== undefined;
+    const foods = items.map(({ scaled, ...food }) => food);
+    const order: Order = {
+      id: old?.id ?? uuid(),
+      version: (old?.version ?? 0) + 1,
+      title:
+        old?.title ??
+        items
+          .map((i) => i.name)
+          .join(" + ")
+          .slice(0, 100),
+      stall,
+      purchase,
+      foods: recipe && !creating ? old.foods : foods,
+      yieldGrams: old?.yieldGrams,
+      portion: recipe ? (creating ? old.portion : items[0]!.amount) : undefined,
+    };
+    navigate({ kind: "saveOrder", order, replace });
+  }
+  function savePreview() {
+    if (page.kind === "preview")
+      saveOrder(
+        { ...page.result.command, items: page.result.items },
+        creating && !!origin,
+      );
+  }
   return (
     <KeyboardAvoidingView
       style={s.page}
@@ -116,38 +196,109 @@ export function DiaryScreen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View style={[s.row, { justifyContent: "space-between" }]}>
-          <View style={s.row}>
-            <View
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: 11,
-                borderWidth: 5,
-                borderColor: color.green,
-                backgroundColor: color.orange,
-              }}
-            />
-            <Text style={[s.heading, { letterSpacing: -0.6 }]}>
-              Daily Plate
-            </Text>
-          </View>
-          {page.kind === "list" ? (
-            <Text style={s.note}>On this device</Text>
-          ) : (
+        {tab ? (
+          <Masthead />
+        ) : (
+          <View style={[s.row, { justifyContent: "space-between" }]}>
+            <Text style={s.kicker}>Daily Plate</Text>
             <Action
+              disabled={busy}
               title={page.kind === "details" ? "Back" : "Cancel"}
               kind="light"
               onPress={() => show(day)}
             />
-          )}
-        </View>
+          </View>
+        )}
+        {page.kind === "Saved" && (
+          <Saved
+            library={book.library}
+            edit={(order) => {
+              setOrigin(order);
+              setCreating(true);
+              form(
+                startDraft(
+                  day,
+                  uuid,
+                  {
+                    ...order,
+                    revision: 0,
+                    day,
+                    createdAt: "",
+                    zone: "",
+                    items: order.foods.map(scale),
+                  },
+                  true,
+                ),
+              );
+            }}
+            repeat={repeat}
+            create={() => {
+              setCreating(true);
+              form(startDraft(day, uuid));
+            }}
+          />
+        )}
+        {page.kind === "Week" && (
+          <WeekView diary={diary} date={day} today={today} open={show} />
+        )}
+        {page.kind === "More" && (
+          <>
+            <Text style={s.title}>Settings</Text>
+            <Action
+              title="Daily goals"
+              onPress={() => navigate({ kind: "goals" })}
+            />
+            <Action
+              title="Backup & restore"
+              kind="light"
+              onPress={() => navigate({ kind: "backup" })}
+            />
+            <Text style={s.heading}>About Daily Plate</Text>
+            <Text style={s.note}>
+              This diary stays on your device. Export a private backup before
+              reinstalling or changing phones.
+            </Text>
+            <Text style={s.note}>
+              Food data from USDA FoodData Central, SR Legacy 2018 · CC0. Check
+              the preparation and portion before confirming.
+            </Text>
+          </>
+        )}
+        {page.kind === "goals" && (
+          <GoalEditor
+            initial={day}
+            targets={book.goals}
+            done={() => show(day)}
+          />
+        )}
+        {page.kind === "backup" && (
+          <Files
+            archive={book.archive}
+            lock={lock}
+            reset={onReset}
+            done={() => show(today)}
+          />
+        )}
+        {page.kind === "saveOrder" && (
+          <SaveOrder
+            base={page.order}
+            replace={page.replace}
+            save={(o) => {
+              book.library.save(o);
+              select("Saved");
+            }}
+          />
+        )}
         {page.kind === "list" &&
           (meals ? (
             <DayView
               day={day}
               today={today}
               meals={meals}
+              goals={book.goals.effective(day)}
+              orders={book.library.list()}
+              repeat={repeat}
+              editGoals={() => navigate({ kind: "goals" })}
               select={show}
               open={(meal) =>
                 navigate({ kind: "details", meal, operation: uuid() })
@@ -164,9 +315,23 @@ export function DiaryScreen({
         {page.kind === "form" && (
           <>
             <Text style={s.title}>
-              {page.draft.revision ? "Edit meal" : "New meal"}
+              {creating
+                ? origin
+                  ? "Edit favourite"
+                  : "New favourite"
+                : page.draft.revision
+                  ? "Edit meal"
+                  : "New meal"}
             </Text>
-            <Editor draft={page.draft} change={form} today={today} />
+            <Editor
+              personal={book.library
+                .list()
+                .flatMap((o) => o.foods)
+                .filter((f) => !f.batch)}
+              draft={page.draft}
+              change={form}
+              today={today}
+            />
           </>
         )}
         {page.kind === "preview" && (
@@ -174,8 +339,28 @@ export function DiaryScreen({
             <Text style={s.title}>Review meal</Text>
             <Text style={s.note}>{page.draft.day} · Not saved yet</Text>
             <Summary items={page.result.items} />
+            <Bill {...page.result.command} />
             <Details items={page.result.items} />
             <Action title="Back to edit" kind="light" onPress={back} />
+            {!creating && (
+              <Action
+                title="Save as favourite"
+                kind="light"
+                onPress={savePreview}
+              />
+            )}
+            {origin && !creating && (
+              <Action
+                title="Update saved meal"
+                kind="light"
+                onPress={() =>
+                  saveOrder(
+                    { ...page.result.command, items: page.result.items },
+                    true,
+                  )
+                }
+              />
+            )}
           </>
         )}
         {page.kind === "details" && (
@@ -183,7 +368,13 @@ export function DiaryScreen({
             <Text style={s.title}>Meal details</Text>
             <Text style={s.note}>{page.meal.day}</Text>
             <Summary items={page.meal.items} />
+            <Bill {...page.meal} />
             <Details items={page.meal.items} />
+            <Action
+              title="Save as favourite"
+              kind="light"
+              onPress={() => saveOrder(page.meal)}
+            />
             <Action
               title="Edit"
               onPress={() => form(startDraft(day, uuid, page.meal))}
@@ -211,39 +402,42 @@ export function DiaryScreen({
           </>
         )}
       </ScrollView>
-      {page.kind !== "details" && (
-        <View style={[s.body, { gap: 8, paddingVertical: 10 }]}>
-          {error && (
-            <Text
-              accessibilityRole="alert"
-              style={[s.text, { color: color.red }]}
-            >
-              {error.message}
-            </Text>
-          )}
-          {error instanceof StaleMeal ? (
-            <Action title="Reload diary" onPress={() => show(day)} />
-          ) : page.kind === "list" ? (
-            meals && (
+      {tab ? (
+        <Navigation active={tab} select={select} />
+      ) : (
+        (page.kind === "preview" ||
+          page.kind === "form" ||
+          page.kind === "delete") && (
+          <View style={[s.body, { gap: 8, paddingVertical: 10 }]}>
+            {error && (
+              <Text
+                accessibilityRole="alert"
+                style={[s.text, { color: color.red }]}
+              >
+                {error.message}
+              </Text>
+            )}
+            {error instanceof StaleMeal ? (
+              <Action title="Reload diary" onPress={() => show(day)} />
+            ) : (
               <Action
-                title="Add meal"
-                onPress={() => form(startDraft(day, uuid))}
+                title={
+                  page.kind === "form"
+                    ? "Review meal"
+                    : page.kind === "preview"
+                      ? creating
+                        ? "Name saved meal"
+                        : "Confirm meal"
+                      : "Delete meal"
+                }
+                kind={page.kind === "delete" ? "danger" : "primary"}
+                onPress={
+                  page.kind === "preview" && creating ? savePreview : submit
+                }
               />
-            )
-          ) : (
-            <Action
-              title={
-                page.kind === "form"
-                  ? "Review meal"
-                  : page.kind === "preview"
-                    ? "Confirm meal"
-                    : "Delete meal"
-              }
-              kind={page.kind === "delete" ? "danger" : "primary"}
-              onPress={submit}
-            />
-          )}
-        </View>
+            )}
+          </View>
+        )
       )}
     </KeyboardAvoidingView>
   );

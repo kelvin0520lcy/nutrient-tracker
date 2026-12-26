@@ -1,3 +1,4 @@
+import { mealSchema } from "./schema";
 import { type Purchase, type Nutrient, type Snapshot, keys } from "@diary/core";
 import {
   type Diary,
@@ -32,7 +33,7 @@ const migrations = [
  FOREIGN KEY(meal,position) REFERENCES meal_items(meal,position) ON DELETE CASCADE);
  CREATE TABLE operation_receipts (operation TEXT PRIMARY KEY NOT NULL);
 `,
-`
+  `
 ALTER TABLE meals ADD COLUMN details TEXT NOT NULL DEFAULT '{}';
 ALTER TABLE meal_items ADD COLUMN provenance TEXT NOT NULL DEFAULT '{}';
 CREATE TABLE saved_orders (
@@ -53,7 +54,7 @@ export function transaction(db: Connection, write: () => void) {
     throw error;
   }
 }
-export function migrate(db: Connection,target=migrations.length) {
+export function migrate(db: Connection, target = migrations.length) {
   db.execSync("PRAGMA foreign_keys=ON");
   const version = db.getFirstSync<{ user_version: number }>(
     "PRAGMA user_version",
@@ -69,7 +70,9 @@ export function migrate(db: Connection,target=migrations.length) {
 }
 
 interface Row extends Omit<Meal, "items"> {
-  details:string;provenance:string;position: number;
+  details: string;
+  provenance: string;
+  position: number;
   name: string;
   basis: number;
   amount: number;
@@ -103,7 +106,15 @@ function list(db: Connection, day: string) {
     } = row;
     let meal = meals.get(id);
     if (!meal) {
-      meal = { id, revision, day, createdAt, zone,...JSON.parse(row.details), items: [] };
+      meal = {
+        id,
+        revision,
+        day,
+        createdAt,
+        zone,
+        ...(JSON.parse(row.details) as Pick<Meal, "stall" | "purchase">),
+        items: [],
+      };
       meals.set(id, meal);
     }
     const item: Snapshot = meal.items[position] ?? {
@@ -135,9 +146,29 @@ export function repository(db: Connection): Diary {
   }
   return {
     list: (day) => list(db, day),
-    save({ operation, id, revision, day, createdAt, zone, foods,purchase,stall }) {
+    save({
+      operation,
+      id,
+      revision,
+      day,
+      createdAt,
+      zone,
+      foods,
+      purchase,
+      stall,
+    }) {
       once(operation, () => {
         const items = preview(day, foods);
+        mealSchema.parse({
+          id,
+          revision: revision + 1,
+          day,
+          zone,
+          createdAt,
+          items,
+          purchase,
+          stall,
+        });
         if (revision === 0) {
           db.runSync(
             "INSERT INTO meals(id,revision,day,createdAt,zone) VALUES (?,1,?,?,?)",
@@ -158,7 +189,7 @@ export function repository(db: Connection): Diary {
             throw new StaleMeal();
           db.runSync("DELETE FROM meal_items WHERE meal=?", id);
         }
-        writeDetails(db,id,items,purchase,stall);
+        writeDetails(db, id, items, purchase, stall);
       });
     },
     remove(operation, id, revision) {
@@ -176,27 +207,38 @@ export function repository(db: Connection): Diary {
   };
 }
 
-export function writeDetails(db:Connection,id:string,items:Snapshot[],purchase?:Purchase,stall?:string){
-db.runSync("UPDATE meals SET details=? WHERE id=?",JSON.stringify({purchase,stall}),id)
-        items.forEach((item, index) => {
-          db.runSync(
-            "INSERT INTO meal_items(meal,position,name,basis,amount,provenance) VALUES (?,?,?,?,?,?)",
-            id,
-            index,
-            item.name,
-            item.basis,
-            item.amount,JSON.stringify({source:item.source,batch:item.batch}),
-          );
-          for (const key of keys) {
-            if (item.values[key] !== undefined)
-              db.runSync(
-                "INSERT INTO nutrient_snapshots(meal,position,nutrient,original,scaled) VALUES (?,?,?,?,?)",
-                id,
-                index,
-                key,
-                item.values[key],
-                item.scaled[key]!,
-              );
-          }
-        });
+export function writeDetails(
+  db: Connection,
+  id: string,
+  items: Snapshot[],
+  purchase?: Purchase,
+  stall?: string,
+) {
+  db.runSync(
+    "UPDATE meals SET details=? WHERE id=?",
+    JSON.stringify({ purchase, stall }),
+    id,
+  );
+  items.forEach((item, index) => {
+    db.runSync(
+      "INSERT INTO meal_items(meal,position,name,basis,amount,provenance) VALUES (?,?,?,?,?,?)",
+      id,
+      index,
+      item.name,
+      item.basis,
+      item.amount,
+      JSON.stringify({ source: item.source, batch: item.batch }),
+    );
+    for (const key of keys) {
+      if (item.values[key] !== undefined)
+        db.runSync(
+          "INSERT INTO nutrient_snapshots(meal,position,nutrient,original,scaled) VALUES (?,?,?,?,?)",
+          id,
+          index,
+          key,
+          item.values[key],
+          item.scaled[key]!,
+        );
+    }
+  });
 }

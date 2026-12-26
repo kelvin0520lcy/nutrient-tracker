@@ -1,5 +1,9 @@
-import {DatabaseSync} from "node:sqlite"
-import {migrate, repository,type Connection} from "../../src/platform/database"
+import { DatabaseSync } from "node:sqlite";
+import {
+  migrate,
+  repository,
+  type Connection,
+} from "../../src/platform/database";
 export function open(path = ":memory:", bootstrap = true) {
   const sqlite = new DatabaseSync(path);
   const db: Connection = {

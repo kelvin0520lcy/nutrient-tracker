@@ -13,8 +13,8 @@ export const keys = Object.keys(nutrients) as Nutrient[];
 export type Values = Partial<Record<Nutrient, number>>;
 // Both quantities are edible grams. An absent nutrient is unknown, even when others are measured.
 export interface Food {
-  source?: {id:string; revision:string; license:string; dataset:string}
-  batch?:boolean;
+  source?: { id: string; revision: string; license: string; dataset: string };
+  batch?: boolean;
   name: string;
   basis: number;
   amount: number;

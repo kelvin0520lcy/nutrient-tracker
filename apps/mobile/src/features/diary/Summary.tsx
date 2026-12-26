@@ -1,52 +1,146 @@
-import { Text, View, Pressable } from "react-native";
-import { totals, display, keys, nutrients, type Snapshot } from "@diary/core";
+import { Pressable, Text, View } from "react-native";
+import {
+  totals,
+  keys,
+  nutrients,
+  display,
+  spending,
+  remaining,
+  money,
+  currencies,
+  price,
+  type Goals,
+  type Snapshot,
+  type Order,
+  type Purchase,
+} from "@diary/core";
 import { color, styles as s, Action } from "../../ui/controls";
-import { shift, type Meal } from "./model";
+import { Checks, Plate } from "../../ui/art";
+import { Arrows } from "../../ui/Navigation";
+import { type Meal, shift } from "./model";
 
-export function Summary({ items }: { items: Snapshot[] }) {
+export function Summary({
+  items,
+  goals,
+}: {
+  items: Snapshot[];
+  goals?: Goals;
+}) {
   const values = totals(items);
+  const shown = keys.filter(
+    (k, i) =>
+      i < 2 || (goals ? goals.pins.includes(k) : i === 2 || values[k].known),
+  );
   return (
-    <View
-      style={{
-        backgroundColor: color.ink,
-        borderRadius: 24,
-        gap: 16,
-        padding: 22,
-      }}
-    >
+    <View style={{ gap: 14 }}>
       <View
-        style={[s.row, { alignItems: "flex-start", columnGap: 20, rowGap: 16 }]}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
+        }}
       >
-        {keys
-          .filter((key, i) => i < 3 || values[key].known)
-          .map((key, i) => {
-            const { value, known, count } = values[key];
-            const name = nutrients[key];
+        <View style={{ flex: 1, flexBasis: 165, gap: 10 }}>
+          {shown.slice(0, 2).map((k) => {
+            const { value, known, count } = values[k],
+              target = goals?.targets[k];
             return (
-              <View key={key} style={{ flexBasis: 116, flexGrow: 1, gap: 4 }}>
-                <Text style={{ fontSize: 15, color: "#CEE1D8" }}>
-                  {name.label}
-                </Text>
+              <View key={k}>
+                <Text style={s.kicker}>{nutrients[k].label}</Text>
                 <Text
                   style={{
-                    fontSize: i < 2 ? 27 : 20,
-                    fontWeight: "700",
-                    letterSpacing: -0.5,
-                    color: key === "protein" ? color.orange : "white",
+                    fontFamily: "Condensed",
+                    fontSize: 36,
+                    lineHeight: 41,
+                    color: color.ink,
                   }}
                 >
-                  {display(value) + " " + name.unit}
+                  {display(value) + " " + nutrients[k].unit}
                 </Text>
+                {target !== undefined && (
+                  <>
+                    <View
+                      style={{
+                        height: 6,
+                        backgroundColor: "#E7DDC8",
+                        marginVertical: 4,
+                      }}
+                    >
+                      <View
+                        style={{
+                          height: 6,
+                          width: (Math.min((value ?? 0) / target, 1) * 100 +
+                            "%") as `${number}%`,
+                          backgroundColor:
+                            k === "energy" ? color.red : color.green,
+                        }}
+                      />
+                    </View>
+                    <Text style={s.note}>
+                      Goal {display(target)} {nutrients[k].unit}
+                    </Text>
+                  </>
+                )}
                 {known < count && (
-                  <Text style={{ fontSize: 13, color: "#DCEADA" }}>
+                  <Text style={s.note}>
                     {known} of {count} known
                   </Text>
                 )}
               </View>
             );
           })}
+        </View>
+        <Plate size={134} />
       </View>
+      {shown.length > 2 && (
+        <View
+          style={[
+            s.row,
+            { borderTopColor: color.line, borderTopWidth: 1, paddingTop: 10 },
+          ]}
+        >
+          {shown.slice(2).map((k) => {
+            const { value, known, count } = values[k];
+            return (
+              <View key={k} style={{ flexGrow: 1 }}>
+                <Text style={s.label}>{nutrients[k].label}</Text>
+                <Text style={s.number}>
+                  {display(value) + " " + nutrients[k].unit}
+                </Text>
+                {goals?.targets[k] !== undefined && (
+                  <Text style={s.note}>Goal {goals.targets[k]}</Text>
+                )}
+                {known < count && (
+                  <Text style={s.note}>
+                    {known} of {count} known
+                  </Text>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
     </View>
+  );
+}
+export function Bill({
+  purchase,
+  stall,
+}: {
+  purchase?: Purchase;
+  stall?: string;
+}) {
+  return (
+    <Text style={s.text}>
+      {[
+        stall,
+        price(purchase),
+        purchase?.kind === "paid" ? purchase.date : undefined,
+      ]
+        .filter(Boolean)
+        .join("  ·  ")}
+    </Text>
   );
 }
 export function Details({ items }: { items: Snapshot[] }) {
@@ -56,20 +150,26 @@ export function Details({ items }: { items: Snapshot[] }) {
         <View key={i} style={{ gap: 4 }}>
           <Text style={s.heading}>{item.name}</Text>
           <Text style={s.note}>
-            {item.amount} g eaten · Label per {item.basis} g
+            {item.amount} g eaten · {item.batch ? "Batch" : "Label"} per{" "}
+            {item.basis} g
           </Text>
+          {item.source && (
+            <Text style={s.note}>
+              USDA · {item.source.id} · {item.source.revision}
+            </Text>
+          )}
           <Text style={s.text}>
             {keys
-              .filter((key) => item.scaled[key] !== undefined)
+              .filter((k) => item.scaled[k] !== undefined)
               .map(
-                (key) =>
-                  nutrients[key].label +
+                (k) =>
+                  nutrients[k].label +
                   " " +
-                  display(item.scaled[key]!) +
+                  display(item.scaled[k]!) +
                   " " +
-                  nutrients[key].unit,
+                  nutrients[k].unit,
               )
-              .join("  ·  ")}
+              .join(" · ")}
           </Text>
         </View>
       ))}
@@ -82,13 +182,22 @@ export function DayView({
   meals,
   select,
   open,
+  goals,
+  orders,
+  repeat,
+  editGoals,
 }: {
   day: string;
   today: string;
   meals: Meal[];
   select: (day: string) => void;
   open: (meal: Meal) => void;
+  goals: Goals;
+  orders: Order[];
+  repeat: (order: Order) => void;
+  editGoals: () => void;
 }) {
+  const cash = spending(meals.map((m) => m.purchase));
   return (
     <>
       <View style={[s.row, { justifyContent: "space-between" }]}>
@@ -110,21 +219,11 @@ export function DayView({
             })}
           </Text>
         </View>
-        <View style={s.row}>
-          <Action
-            title="‹"
-            label="Previous day"
-            kind="light"
-            onPress={() => select(shift(day, -1))}
-          />
-          <Action
-            title="›"
-            label="Next day"
-            kind="light"
-            disabled={day >= today}
-            onPress={() => select(shift(day, 1))}
-          />
-        </View>
+        <Arrows
+          name="day"
+          previous={() => select(shift(day, -1))}
+          next={day < today ? () => select(shift(day, 1)) : undefined}
+        />
       </View>
       {day !== today && (
         <Action
@@ -133,76 +232,125 @@ export function DayView({
           onPress={() => select(today)}
         />
       )}
-      <Summary items={meals.flatMap((meal) => meal.items)} />
-      <View style={[s.row, { justifyContent: "space-between" }]}>
+      <Summary items={meals.flatMap((m) => m.items)} goals={goals} />
+      <View style={{ gap: 9, backgroundColor: "#F7EACD", paddingBottom: 12 }}>
+        <Checks />
+        <View style={{ paddingHorizontal: 14, gap: 7 }}>
+          <View style={[s.row, { justifyContent: "space-between" }]}>
+            <Text style={[s.kicker, { color: color.ink }]}>Daily spend</Text>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={editGoals}
+            >
+              <Text style={[s.label, { color: color.green }]}>
+                Edit goals ↗
+              </Text>
+            </Pressable>
+          </View>
+          {currencies.map((c) => {
+            const left = remaining(cash, c, goals.limits[c]);
+            if (
+              c === "MYR" &&
+              left === null &&
+              !meals.some(
+                (m) => m.purchase?.kind === "paid" && m.purchase.currency === c,
+              )
+            )
+              return null;
+            return (
+              <View
+                key={c}
+                style={[s.row, { justifyContent: "space-between" }]}
+              >
+                <Text style={s.number}>
+                  {!meals.length || cash.missing === meals.length
+                    ? c + " —"
+                    : money(cash[c], c)}
+                </Text>
+                {left !== null && (
+                  <Text
+                    style={[
+                      s.label,
+                      { color: left < 0 ? color.red : color.ink },
+                    ]}
+                  >
+                    {money(Math.abs(left), c)} {left < 0 ? "over" : "left"}
+                    {cash.missing ? "*" : ""}
+                  </Text>
+                )}
+              </View>
+            );
+          })}
+          {!!cash.missing && (
+            <Text style={s.note}>
+              * Excludes {cash.missing} unpriced{" "}
+              {cash.missing === 1 ? "meal" : "meals"}
+            </Text>
+          )}
+          {!!cash.prepaid && <Text style={s.note}>{cash.prepaid} prepaid</Text>}
+        </View>
+      </View>
+      {!!orders.length && (
+        <View style={{ gap: 8 }}>
+          <Text style={s.kicker}>Order again</Text>
+          <View style={s.row}>
+            {orders.slice(0, 3).map((o) => (
+              <Action
+                key={o.id}
+                title={o.title}
+                label={"Repeat " + o.title}
+                kind="light"
+                onPress={() => repeat(o)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+      <View
+        style={[
+          s.row,
+          {
+            justifyContent: "space-between",
+            borderBottomWidth: 2,
+            borderColor: color.ink,
+            paddingBottom: 8,
+          },
+        ]}
+      >
         <Text style={s.heading}>Meals</Text>
         <Text style={s.note}>{meals.length} logged</Text>
       </View>
       {!meals.length && (
-        <View style={[s.card, { alignItems: "center", paddingVertical: 32 }]}>
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 32,
-              backgroundColor: "#FDE9CD",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 22,
-                borderWidth: 2,
-                borderColor: color.ink,
-                padding: 5,
-              }}
-            >
-              <View
-                style={{
-                  flex: 1,
-                  borderColor: color.ink,
-                  borderWidth: 1,
-                  borderRadius: 20,
-                }}
-              />
-            </View>
-          </View>
-          <Text style={s.heading}>No meals yet</Text>
-          <Text style={[s.note, { textAlign: "center" }]}>
-            Add what you ate and review the portions before saving.
-          </Text>
+        <View style={{ gap: 4 }}>
+          <Text style={s.number}>No meals yet</Text>
+          <Text style={s.note}>Tap + to enter a meal or look up a food.</Text>
         </View>
       )}
-      {meals.map((meal) => {
-        const names = meal.items.map((item) => item.name).join(", ");
-        const values = totals(meal.items);
+      {meals.map((m) => {
+        const names = m.items.map((i) => i.name).join(", ");
+        const n = totals(m.items);
         return (
           <Pressable
-            key={meal.id}
+            key={m.id}
+            style={[s.row, s.rule, { paddingTop: 0 }]}
             accessibilityRole="button"
             accessibilityLabel={"Open " + names}
-            onPress={() => open(meal)}
-            style={({ pressed }) => [
-              s.card,
-              s.row,
-              { opacity: pressed ? 0.65 : 1 },
-            ]}
+            onPress={() => open(m)}
           >
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={s.heading}>{names}</Text>
+            <View style={{ flex: 1, gap: 5 }}>
+              <Text style={s.number}>{names}</Text>
+              {!!m.stall && <Text style={s.note}>{m.stall}</Text>}
               <Text style={s.note}>
-                {display(values.energy.value)} kcal ·{" "}
-                {display(values.protein.value)} g protein
-                {values.protein.known < meal.items.length ||
-                values.energy.known < meal.items.length
-                  ? "  ·  partial"
+                {display(n.energy.value)} kcal · {display(n.protein.value)} g
+                protein
+                {n.energy.known < m.items.length ||
+                n.protein.known < m.items.length
+                  ? " · partial"
                   : ""}
               </Text>
             </View>
-            <Text style={s.heading}>›</Text>
+            <Text style={s.label}>{price(m.purchase)} ›</Text>
           </Pressable>
         );
       })}

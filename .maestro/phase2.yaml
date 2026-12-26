@@ -1,0 +1,57 @@
+appId: com.kelvinlee10.dailyplate.dev
+name: Phase 2 upgrade on an isolated installation with one Toast meal
+---
+- launchApp
+- assertVisible: "240 kcal"
+- assertVisible: "18 g"
+- takeScreenshot: upgraded
+- scrollUntilVisible:
+    element: "Open Toast"
+- tapOn: "Open Toast"
+- scrollUntilVisible:
+    element: "Edit"
+- tapOn: "Edit"
+- scrollUntilVisible:
+    element: "Price .*SGD.*"
+- tapOn: "Price .*SGD.*"
+- inputText: "5.50"
+- hideKeyboard
+- tapOn: "Review meal"
+- tapOn: "Confirm meal"
+- scrollUntilVisible:
+    element: "Open Toast"
+- tapOn: "Open Toast"
+- scrollUntilVisible:
+    element: "Save as favourite"
+- tapOn: "Save as favourite"
+- tapOn: "Save to library"
+- assertVisible: "Repeat Toast"
+- takeScreenshot: saved
+- tapOn: "Diary"
+- tapOn: "Repeat Toast"
+- tapOn: "Confirm meal"
+- assertVisible: "480 kcal"
+- assertVisible: "36 g"
+- assertVisible: "S.11.00"
+- tapOn: "Edit goals.*"
+- tapOn: "SGD limit"
+- inputText: "18"
+- hideKeyboard
+- tapOn: "Energy .*kcal.*"
+- inputText: "2000"
+- hideKeyboard
+- tapOn: "Protein .*g.*"
+- inputText: "90"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save goals"
+- tapOn: "Save goals"
+- assertVisible: "S.7.00 left"
+- takeScreenshot: today
+- tapOn: "Week"
+- assertVisible: "1 of 7 days logged"
+- takeScreenshot: week
+- tapOn: "More"
+- tapOn: "Backup & restore"
+- assertVisible: "Export JSON backup"
+- takeScreenshot: backup
