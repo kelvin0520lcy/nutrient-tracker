@@ -24,6 +24,8 @@ function fixture({
   refusal = false,
   bad = false,
   unreadable = false,
+  empty = false,
+  partial = false,
 } = {}) {
   const calls = [];
   async function send(url, init) {
@@ -35,7 +37,7 @@ function fixture({
     if (url.endsWith("/settle_scan")) return Response.json(true);
     if (url.endsWith("/responses"))
       return Response.json({
-        status: "completed",
+        status: partial ? "incomplete" : "completed",
         model: config.model,
         usage: { input_tokens: 12, output_tokens: 7 },
         output: [
@@ -44,9 +46,16 @@ function fixture({
             content: [
               {
                 type: refusal ? "refusal" : "output_text",
-                text: JSON.stringify({
-                  result: unreadable ? null : bad ? {} : example("plate"),
-                }),
+                text: JSON.stringify(
+                  unreadable
+                    ? { result: null }
+                    : bad
+                      ? {}
+                      : {
+                          observation: empty ? "table" : "rice and chicken",
+                          items: empty ? [] : example("plate").items,
+                        },
+                ),
               },
             ],
           },
@@ -110,7 +119,7 @@ test("kill switch, guests, invalid metadata, invalid requests and races never ca
   }
 });
 test("refusals and invalid results settle usage but never return unchecked data", async () => {
-  for (const opts of [{ refusal: true }, { bad: true }, { unreadable: true }]) {
+  for (const opts of [{ refusal: true }, { bad: true }, { partial: true }]) {
     const f = fixture(opts);
     const r = await handle(post(), config, f.send);
     assert.equal(r.status, 502);
@@ -131,4 +140,30 @@ test("ambiguous provider failure holds reservation without retry", async () => {
   assert.equal(response.status, 502);
   assert.equal(attempts, 1);
   assert.equal(f.calls.length, 2);
+});
+
+test("a plate requests visible evidence and estimated amounts without a nullable whole meal", async () => {
+  const f = fixture();
+  await handle(post(), config, f.send);
+  const payload = f.calls[2].payload;
+  const schema = payload.text.format.schema;
+  assert.deepEqual(schema.required, ["observation", "items"]);
+  assert.equal(schema.properties.items.minItems, 0);
+  assert.ok(schema.properties.items.items.required.includes("grams"));
+  assert.doesNotMatch(payload.instructions, /null result/i);
+  assert.match(payload.instructions, /low confidence/i);
+  assert.equal(
+    payload.input[0].content.find((c) => c.type === "input_image").image_url,
+    "data:image/jpeg;base64," + image,
+  );
+});
+test("no food and illegible labels settle once and return actionable status, not a gateway failure", async () => {
+  for (const mode of ["plate", "label"]) {
+    const f = fixture({ empty: true, unreadable: mode === "label" });
+    const r = await handle(post({ ...body, mode }), config, f.send);
+    assert.equal(r.status, 422);
+    assert.deepEqual(await r.json(), { error: "unavailable" });
+    assert.equal(f.calls.length, 4);
+    assert.equal(f.calls[3].payload.cost, 26);
+  }
 });
