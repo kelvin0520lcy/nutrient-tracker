@@ -2,7 +2,7 @@ import type { Order, Goals } from "@diary/core";
 import type { Diary } from "./features/diary/model";
 
 export interface Library {
-  list(): Order[];
+  list(includePhotos?: boolean): Order[];
   save(order: Order): void;
   remove(id: string, version: number): void;
 }

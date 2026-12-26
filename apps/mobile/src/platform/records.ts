@@ -20,19 +20,17 @@ export function library(db: Connection): Library {
     )!.v;
   }
   return {
-    list: () =>
+    list: (includePhotos = true) =>
       db
-        .getAllSync<{ payload: string }>(
-          `SELECT s.payload FROM saved_orders s
- JOIN (SELECT id,max(version) version FROM saved_orders GROUP BY id) USING(id,version) ORDER BY s.rowid DESC`,
+        .getAllSync<{ payload: string; jpeg?: string | null }>(
+          `SELECT s.payload ${includePhotos ? ",p.jpeg" : ""} FROM saved_orders s
+        JOIN (SELECT id,max(version) version FROM saved_orders GROUP BY id) USING(id,version)
+        ${includePhotos ? "LEFT JOIN order_photos p ON p.id=s.id AND p.version=s.version" : ""}
+        ORDER BY s.rowid DESC`,
         )
-        .map(unpack<Order>)
-        .map((o) => {
-          const row = db.getFirstSync<{ jpeg: string }>(
-            "SELECT jpeg FROM order_photos WHERE id=?",
-            o.id,
-          );
-          return row ? { ...o, photo: row.jpeg } : o;
+        .map((row) => {
+          const o = unpack<Order>(row);
+          return row.jpeg ? { ...o, photo: row.jpeg } : o;
         }),
     save(value) {
       const { photo, ...data } = value;

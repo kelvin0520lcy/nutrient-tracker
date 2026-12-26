@@ -2,6 +2,6 @@ appId: com.kelvinlee10.dailyplate.dev
 name: Check Android test release
 ---
 - launchApp
-- tapOn: "More"
+- tapOn: "Settings"
 - assertVisible: "Version 0.9.0 · Build 10"
-- tapOn: "Diary"
+- tapOn: "Home"

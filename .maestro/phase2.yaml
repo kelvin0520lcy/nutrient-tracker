@@ -27,7 +27,7 @@ name: Phase 2 upgrade on an isolated installation with one Toast meal
 - tapOn: "Save to library"
 - assertVisible: "Repeat Toast"
 - takeScreenshot: saved
-- tapOn: "Diary"
+- tapOn: "Home"
 - tapOn: "Repeat Toast"
 - tapOn: "Confirm meal"
 - assertVisible: "480 kcal"
@@ -48,10 +48,10 @@ name: Phase 2 upgrade on an isolated installation with one Toast meal
 - tapOn: "Save goals"
 - assertVisible: "S.7.00 left"
 - takeScreenshot: today
-- tapOn: "Week"
+- tapOn: "Progress"
 - assertVisible: "1 of 7 days logged"
 - takeScreenshot: week
-- tapOn: "More"
+- tapOn: "Settings"
 - tapOn: "Backup & restore"
 - assertVisible: "Export JSON backup"
 - takeScreenshot: backup

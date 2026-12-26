@@ -465,3 +465,23 @@ test("regional photo correction is reversible without another scan", async () =>
   expect(scan).toHaveBeenCalledTimes(1);
   expect(apply).not.toHaveBeenCalled();
 });
+test("portion editing rejects scientific notation and accepts comma decimals", async () => {
+  const apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{
+        classify: async () => [{ name: "Hainanese chicken rice", score: 0.9 }],
+      }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await type("White rice grams", "1e3");
+  expect(screen.getByRole("button", { name: "Confirm meal" })).toBeDisabled();
+  await type("White rice grams", "123,5");
+  await press("Confirm meal");
+  expect(apply.mock.calls[0][0][0].amount).toBe(123.5);
+});

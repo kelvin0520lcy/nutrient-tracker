@@ -1,6 +1,6 @@
 import { MealPhoto } from "../../ui/MealPhoto";
 import { shortName } from "../catalogue/model";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   AppState,
   BackHandler,
@@ -77,6 +77,16 @@ export function DiaryScreen({
   }, []);
   const [logout, setLogout] = useState("");
   const [page, setPage] = useState<Screen>({ kind: "list" });
+  const personal = useMemo(
+    () =>
+      page.kind === "form"
+        ? book.library
+            .list(false)
+            .flatMap((o) => o.foods)
+            .filter((f) => !f.batch)
+        : [],
+    [book.library, page.kind],
+  );
   const [busy, lock] = useState(false);
   const [origin, setOrigin] = useState<Order>();
   const [creating, setCreating] = useState(false);
@@ -243,7 +253,7 @@ export function DiaryScreen({
               camera={camera}
               vision={vision}
               login={login}
-              orders={book.library.list()}
+              orders={book.library.list(false)}
               manual={(photo) => form({ ...page.draft, photo })}
               apply={(foods, cost, edit, dish, photo) => {
                 const draft = {
@@ -439,10 +449,7 @@ export function DiaryScreen({
               <Capture
                 login={login}
                 camera={camera}
-                personal={book.library
-                  .list()
-                  .flatMap((o) => o.foods)
-                  .filter((f) => !f.batch)}
+                personal={personal}
                 add={(foods) => {
                   const inputs = page.draft.inputs.filter(
                     (i) =>
@@ -475,10 +482,7 @@ export function DiaryScreen({
               />
             )}
             <Editor
-              personal={book.library
-                .list()
-                .flatMap((o) => o.foods)
-                .filter((f) => !f.batch)}
+              personal={personal}
               draft={page.draft}
               change={form}
               today={today}

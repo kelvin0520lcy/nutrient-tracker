@@ -3,6 +3,13 @@ import { Image, Pressable, Text, View } from "react-native";
 import { styles as s, color } from "./controls";
 import { Icon } from "./art";
 export type Tab = "Diary" | "Saved" | "Add" | "Week" | "More";
+const tabNames = {
+  Diary: "Home",
+  Saved: "Meals",
+  Add: "Photograph meal",
+  Week: "Progress",
+  More: "Settings",
+};
 export function Navigation({
   active,
   select,
@@ -28,7 +35,7 @@ export function Navigation({
             key={tab}
             accessibilityRole="button"
             accessibilityState={{ selected: active === tab }}
-            accessibilityLabel={add ? "Photograph meal" : tab}
+            accessibilityLabel={tabNames[tab]}
             style={{
               flex: 1,
               alignItems: "center",
@@ -61,14 +68,7 @@ export function Navigation({
                     fontWeight: active === tab ? "800" : "500",
                   }}
                 >
-                  {
-                    {
-                      Diary: "Home",
-                      Saved: "Meals",
-                      Week: "Progress",
-                      More: "Settings",
-                    }[tab]
-                  }
+                  {tabNames[tab]}
                 </Text>
               </>
             )}

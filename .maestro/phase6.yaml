@@ -2,7 +2,7 @@ appId: com.kelvinlee10.dailyplate.dev
 name: Catalogue recipe, price and weekly nutrition on an empty test diary
 ---
 - launchApp
-- tapOn: "Saved"
+- tapOn: "Meals"
 - tapOn: "Create saved meal"
 - scrollUntilVisible:
     element: "Find a food"
@@ -55,9 +55,9 @@ name: Catalogue recipe, price and weekly nutrition on an empty test diary
     element: "Save goals"
 - tapOn: "Save goals"
 - assertVisible: "S.9.50 left"
-- tapOn: "Week"
+- tapOn: "Progress"
 - assertVisible: "1 of 7 days logged"
 - tapOn: "Protein"
-- tapOn: "More"
+- tapOn: "Settings"
 - tapOn: "Backup & restore"
 - assertVisible: "Export JSON backup"
