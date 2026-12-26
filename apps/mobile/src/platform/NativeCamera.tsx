@@ -71,7 +71,7 @@ export const NativeCamera: Camera = ({ read, photo }) => {
       {photo && (
         <>
           <Text style={[s.text, { color: color.paper }]}>
-            Centre the food. Preview the square crop before sending.
+            Centre the whole meal in the frame.
           </Text>
           <Action
             kind="light"

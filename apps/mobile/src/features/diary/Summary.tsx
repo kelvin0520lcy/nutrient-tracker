@@ -185,6 +185,7 @@ export function DayView({
   goals,
   orders,
   repeat,
+  manual,
   editGoals,
 }: {
   day: string;
@@ -195,6 +196,7 @@ export function DayView({
   goals: Goals;
   orders: Order[];
   repeat: (order: Order) => void;
+  manual: () => void;
   editGoals: () => void;
 }) {
   const cash = spending(meals.map((m) => m.purchase));
@@ -291,6 +293,12 @@ export function DayView({
           {!!cash.prepaid && <Text style={s.note}>{cash.prepaid} prepaid</Text>}
         </View>
       </View>
+      <Action
+        title="Enter manually"
+        label="Add meal"
+        kind="light"
+        onPress={manual}
+      />
       {!!orders.length && (
         <View style={{ gap: 8 }}>
           <Text style={s.kicker}>Order again</Text>
@@ -324,7 +332,7 @@ export function DayView({
       {!meals.length && (
         <View style={{ gap: 4 }}>
           <Text style={s.number}>No meals yet</Text>
-          <Text style={s.note}>Tap + to enter a meal or look up a food.</Text>
+          <Text style={s.note}>Tap the camera to photograph a meal.</Text>
         </View>
       )}
       {meals.map((m) => {

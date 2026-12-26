@@ -44,7 +44,7 @@ export function Capture({
     : [];
   return (
     <>
-      <Action title="Scan food" onPress={() => show(true)} />
+      <Action title="Packaged food" onPress={() => show(true)} />
       {open && (
         <Modal onRequestClose={close} animationType="slide">
           <SafeAreaView style={s.page}>
@@ -76,7 +76,7 @@ export function Capture({
                 />
               ) : (
                 <>
-                  <Text style={s.title}>Scan food</Text>
+                  <Text style={s.title}>Packaged food</Text>
                   <View
                     style={{
                       backgroundColor: color.ink,
@@ -160,30 +160,13 @@ export function Capture({
                           { borderTopWidth: 4, borderTopColor: color.red },
                         ]}
                       >
-                        <Text style={s.heading}>02 / Photo counter</Text>
-                        <Text style={s.note}>
-                          Choose a plate or a nutrition label. You control what
-                          leaves your phone.
-                        </Text>
-                        <View style={s.row}>
-                          {(["plate", "label"] as const).map((mode) => (
-                            <Action
-                              key={mode}
-                              title={"Photo of " + mode}
-                              disabled={!Lens}
-                              onPress={() => select({ mode, sample: false })}
-                            />
-                          ))}
-                        </View>
-                        <Text style={s.kicker}>Practice · offline</Text>
-                        {(["plate", "label"] as const).map((mode) => (
-                          <Action
-                            key={mode}
-                            kind="light"
-                            title={"Try sample " + mode}
-                            onPress={() => select({ mode, sample: true })}
-                          />
-                        ))}
+                        <Action
+                          title="Photo of label"
+                          disabled={!Lens}
+                          onPress={() =>
+                            select({ mode: "label", sample: false })
+                          }
+                        />
                       </View>
                     </>
                   )}
@@ -196,3 +179,5 @@ export function Capture({
     </>
   );
 }
+
+export { MealCamera, type Vision } from "./MealCamera";

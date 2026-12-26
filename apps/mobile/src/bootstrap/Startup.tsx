@@ -5,7 +5,8 @@ import { useFonts } from "expo-font";
 import { Fraunces_800ExtraBold } from "@expo-google-fonts/fraunces/800ExtraBold";
 import { BarlowCondensed_700Bold } from "@expo-google-fonts/barlow-condensed/700Bold";
 import { scanClient } from "../platform/scanClient";
-import { discardPhotos } from "../platform/photo";
+import { recognise } from "../platform/vision";
+import { pickPlate, discardPhotos } from "../platform/photo";
 import { NativeCamera } from "../platform/NativeCamera";
 import { openDiary } from "../platform/native";
 import { DiaryScreen } from "../features/diary";
@@ -52,6 +53,7 @@ export function Startup() {
     return (
       <DiaryScreen
         login={login}
+        vision={{ classify: recognise, pick: pickPlate }}
         camera={NativeCamera}
         diary={diary.diary}
         book={diary}

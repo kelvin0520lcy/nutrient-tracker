@@ -14,7 +14,7 @@ test("ledger isolates users, reserves once, limits days, campaigns and months an
   );
   for (const file of [
     "20261225113449_plate_access",
-    "20261225115503_scan_ledger",
+    "20261226010851_scan_ledger",
   ])
     await db.exec(
       await readFile(

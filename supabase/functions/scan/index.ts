@@ -3,6 +3,10 @@ const env = (name: string) => Deno.env.get(name) ?? "";
 function config(): Config | null {
   if (env("PLATE_SCAN_ENABLED") === "false") return null;
   try {
+    if (!env("OPENAI_API_KEY")) {
+      console.warn("Scan provider unconfigured");
+      return null;
+    }
     const url = env("SUPABASE_URL"),
       key = JSON.parse(env("SUPABASE_SECRET_KEYS")).default,
       publicKey = JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS")).default;
@@ -23,6 +27,7 @@ function config(): Config | null {
       return null;
     return { url, key, publicKey, model, token, maxInput, inRate, outRate };
   } catch {
+    console.warn("Scan backend configuration missing");
     return null;
   }
 }

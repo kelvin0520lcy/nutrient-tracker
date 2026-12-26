@@ -26,7 +26,18 @@ export function scanClient(
         signal,
         body: JSON.stringify(body),
       });
-      if (!reply.ok) throw Error("Scan unavailable");
+      if (!reply.ok)
+        throw Error(
+          "Scan: " +
+            (
+              {
+                401: "Sign in again.",
+                403: "Pilot access hasn’t been granted.",
+                429: "Scan limit reached. Use offline portions.",
+                503: "GPT is offline. Use the local estimate.",
+              } as Record<number, string>
+            )[reply.status] || "No result",
+        );
       return parseResult(mode, await reply.json());
     };
   };

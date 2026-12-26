@@ -1,3 +1,4 @@
+import { launchImageLibraryAsync } from "expo-image-picker";
 import { Directory, Paths, File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { CameraView } from "expo-camera";
@@ -14,14 +15,45 @@ export async function capture(camera: CameraView, tight: boolean) {
     pictureRef: true,
     exif: false,
   });
-  const side = Math.floor(
-    Math.min(image.width, image.height) * (tight ? 0.72 : 1),
-  );
+  try {
+    return await encode(image, image.width, image.height, tight);
+  } finally {
+    image.release();
+  }
+}
+export async function pickPlate() {
+  const picked = await launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 1,
+    exif: false,
+  });
+  if (picked.canceled) return;
+  const image = picked.assets[0]!;
+  const file = new File(image.uri);
+  try {
+    return await encode(image.uri, image.width, image.height, false);
+  } finally {
+    if (
+      file.uri.startsWith(
+        new Directory(Paths.cache, "ImagePicker").uri + "/",
+      ) &&
+      file.exists
+    )
+      file.delete();
+  }
+}
+async function encode(
+  image: Parameters<typeof ImageManipulator.manipulate>[0],
+  width: number,
+  height: number,
+  tight: boolean,
+) {
+  const side = Math.floor(Math.min(width, height) * (tight ? 0.72 : 1));
   const ctx = ImageManipulator.manipulate(image);
   try {
     ctx.crop({
-      originX: Math.floor((image.width - side) / 2),
-      originY: Math.floor((image.height - side) / 2),
+      originX: Math.floor((width - side) / 2),
+      originY: Math.floor((height - side) / 2),
       width: side,
       height: side,
     });
@@ -47,6 +79,5 @@ export async function capture(camera: CameraView, tight: boolean) {
     }
   } finally {
     ctx.release();
-    image.release();
   }
 }
