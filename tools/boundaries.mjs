@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, normalize, dirname } from "node:path";
 import ts from "typescript";
 
@@ -23,6 +23,13 @@ function check(file, spec) {
     return;
   }
   const base = normalize(join(dirname(file), spec));
+  if (
+    file.startsWith(mobile) &&
+    base.startsWith("apps/mobile/assets/") &&
+    base.endsWith(".png") &&
+    existsSync(base)
+  )
+    return;
   const dest = [
     base,
     base + ".ts",

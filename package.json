@@ -26,11 +26,13 @@
     "eval:dry": "node eval/dry.mjs",
     "eval:portions": "node --import tsx eval/portions.mjs",
     "test:gateway": "node --test supabase/tests/*.test.mjs",
-    "check:contracts": "node tools/contracts.mjs && node --test packages/contracts/test/*.mjs"
+    "check:contracts": "node tools/contracts.mjs && node --test packages/contracts/test/*.mjs",
+    "postinstall": "node tools/icons.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
     "@react-native/jest-preset": "0.88.2",
+    "@resvg/resvg-js": "2.6.2",
     "@testing-library/react-native": "14.1.1",
     "@types/jest": "30",
     "@types/node": "24",

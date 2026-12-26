@@ -1,3 +1,4 @@
+import { BrandMark } from "../ui/Navigation";
 import Constants from "expo-constants";
 import { useState, useEffect } from "react";
 import { ActivityIndicator, Text, View, Platform } from "react-native";
@@ -85,6 +86,9 @@ export function Startup() {
     );
   return (
     <View style={[styles.page, styles.body, { justifyContent: "center" }]}>
+      <View style={{ alignSelf: "center" }}>
+        <BrandMark size={80} />
+      </View>
       {failed ? (
         <>
           <Text style={styles.title}>Diary locked</Text>
