@@ -13,7 +13,7 @@
     "start": "npm start -w @diary/mobile",
     "android": "npm run android -w @diary/mobile",
     "ios": "npm run ios -w @diary/mobile",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:contracts && npm test && npm run eval:dry",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:contracts && npm test && npm run eval:dry && npm run eval:portions",
     "format:check": "prettier --check .",
     "lint": "eslint . && node tools/boundaries.mjs",
     "typecheck": "tsc -p apps/mobile --noEmit && tsc -p packages/core --noEmit",
@@ -24,6 +24,7 @@
     "test:device": "maestro test .maestro/diary.yaml",
     "test:cipher": "sh tools/test-cipher.sh",
     "eval:dry": "node eval/dry.mjs",
+    "eval:portions": "node --import tsx eval/portions.mjs",
     "test:gateway": "node --test supabase/tests/*.test.mjs",
     "check:contracts": "node tools/contracts.mjs && node --test packages/contracts/test/*.mjs"
   },

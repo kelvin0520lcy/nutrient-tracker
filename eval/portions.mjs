@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const { scale, totals, kcalFromKj } = require("@diary/core");
+const { studyFood } = require("../apps/mobile/src/features/capture/study.ts");
 const { estimate } = require("../apps/mobile/src/features/capture/estimate.ts");
 const {
   distribute,
@@ -28,6 +29,13 @@ for (const [name, g, kj, p, f, c, sodium] of dishes) {
     foods.map((food, i) => scale({ ...food, amount: weights[i] })),
   );
   const ref = [...[kcalFromKj(kj), p, f, c].map((v) => (v * g) / 100), sodium];
+  // Reference conversion contract only. The sample is not independent accuracy evidence.
+  const study = studyFood(name);
+  assert.equal(study.basis, g);
+  const half = scale({ ...study, amount: g / 2 }).scaled;
+  keys.forEach((k, i) =>
+    assert.ok(Math.abs(half[k] * 2 - ref[i]) < 1e-6, name + " " + k),
+  );
   console.log(
     name,
     amounts.reduce((a, b) => a + b, 0),
@@ -70,6 +78,9 @@ for (const [index, view] of ["package", "panel"].entries()) {
     return round(errors.reduce((a, b) => a + b, 0) / errors.length);
   });
   console.log(view, "MAE (energy n=2, others n=3)", mae);
-  for (const [, energy, protein, fat, carbs] of scans)
-    console.log("check energy", inconsistent({ energy, protein, fat, carbs }));
+  const flags = scans.map(([, energy, protein, fat, carbs]) =>
+    inconsistent({ energy, protein, fat, carbs }),
+  );
+  assert.deepEqual(flags, [false, false, view === "panel"]);
+  console.log("Energy warnings", flags);
 }
