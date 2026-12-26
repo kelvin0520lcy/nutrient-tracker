@@ -82,3 +82,5 @@ Keep regional databases and campus menus as references until reuse is cleared. O
 The [testing backend](decisions/testing-backend.md) now includes the [photo pilot](decisions/photo-first.md). The owner authorised live testing for one allowlisted account with a US$5 monthly ceiling after S04. S01–S04 have an Android test build. Q01 has budget and energy filtering with protein per dollar. Multilingual coverage, Q02 accuracy qualification and Q03 release checks remain open. No production rollout.
 
 [Automatic analysis 0.5.0](decisions/automatic-analysis.md) extends S04 with remembered sign-in and automatic meal estimates. Q01 adds regional aliases. Q03 Android upgrade, camera revocation and offline restart checks passed. Q02 has a live connectivity check only. Full qualification and P01 remain pending.
+
+[0.6.0 meal estimates](phase-6.md) covers S03 quota, S04 portions and ingredients, Q01 regional hints and Q03 acceptance. Q02 remains open for weighed references. The five public photographs are development examples only.

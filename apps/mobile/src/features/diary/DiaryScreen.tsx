@@ -1,5 +1,5 @@
 import { shortName } from "../catalogue/model";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   AppState,
   BackHandler,
@@ -67,6 +67,11 @@ export function DiaryScreen({
   const [day, setDay] = useState(today);
   const [meals, setMeals] = useState(() => read(diary, day));
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const reveal = useCallback(() => {
+    requestAnimationFrame(() =>
+      scroll.current?.scrollTo({ y: 0, animated: false }),
+    );
+  }, []);
   const [logout, setLogout] = useState("");
   const [page, setPage] = useState<Screen>({ kind: "list" });
   const [busy, lock] = useState(false);
@@ -226,7 +231,7 @@ export function DiaryScreen({
         {page.kind === "camera" && (
           <>
             <MealCamera
-              reveal={() => scroll.current?.scrollTo({ y: 0, animated: false })}
+              reveal={reveal}
               camera={camera}
               vision={vision}
               login={login}

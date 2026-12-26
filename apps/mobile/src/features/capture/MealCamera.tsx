@@ -81,11 +81,13 @@ export function MealCamera({
       sub.remove();
     };
   }, []);
+  // Wait until the result replaces the focused search field on Android.
+  useEffect(() => {
+    if (!title || busy) return;
+    reveal?.();
+  }, [title, busy, reveal]);
   function select(dish: string) {
-    if (dish) {
-      setGuesses([]);
-      reveal?.();
-    }
+    if (dish) setGuesses([]);
     setPortion("");
     setDetails([]);
     name(dish);
@@ -113,7 +115,6 @@ export function MealCamera({
         );
         replace(rows.map((r) => r.food));
         remote(true);
-        reveal?.();
         if (result.mode === "plate") {
           name(
             result.dish?.trim() ||
@@ -345,6 +346,7 @@ export function MealCamera({
             <>
               <View style={s.row}>
                 <Field
+                  key={title}
                   title="Change dish"
                   value={query}
                   change={search}
