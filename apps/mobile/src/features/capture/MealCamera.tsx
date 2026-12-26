@@ -1,3 +1,4 @@
+import { studyFood } from "./study";
 import { distribute } from "./measurement";
 import { useEffect, useState, useRef } from "react";
 import { AppState, View, Text, Image, ActivityIndicator } from "react-native";
@@ -422,6 +423,10 @@ function Portions({
   }));
   const invalid = list.some((f) => !(f.amount > 0 && f.amount <= 10000));
   const [weight, weigh] = useState<string | null>(null);
+  const study = studyFood(dish);
+  const target = study
+    ? distribute([study.basis], weight || String(study.basis))?.[0]
+    : undefined;
   const weights = distribute(
     list.map((f) => f.amount),
     weight ?? "",
@@ -492,11 +497,11 @@ function Portions({
       </Text>
       <View style={s.row}>
         {[
-          [foods.length === 1 ? "½ serving" : "Half plate", 0.5],
-          [foods.length === 1 ? "One serving" : "Full plate", 1],
+          [rows.length === 1 ? "½ serving" : "Half plate", 0.5],
+          [rows.length === 1 ? "One serving" : "Full plate", 1],
           [
-            foods.length === 1 ? "2 servings" : "1½ plates",
-            foods.length === 1 ? 2 : 1.5,
+            rows.length === 1 ? "2 servings" : "1½ plates",
+            rows.length === 1 ? 2 : 1.5,
           ],
         ].map(([title, factor]) => (
           <Action
@@ -549,6 +554,46 @@ function Portions({
             />
             <Action title="Cancel" kind="light" onPress={() => weigh(null)} />
           </View>
+          {study && (
+            <>
+              <Text style={s.number}>{study.name}</Text>
+              <Text style={s.note}>
+                One published portion weighed {study.basis} g. Replace the
+                ingredients with a single study estimate. Recipes vary. Fibre,
+                sugar and saturated fat are unavailable.
+              </Text>
+              {!!target && (
+                <Text style={s.text}>
+                  {target} g ·{" "}
+                  {display(
+                    scale({ ...study, amount: target }).scaled.energy ?? null,
+                  )}{" "}
+                  kcal ·{" "}
+                  {display(
+                    scale({ ...study, amount: target }).scaled.protein ?? null,
+                  )}{" "}
+                  g protein
+                </Text>
+              )}
+              <Action
+                title="Use study estimate"
+                kind="light"
+                disabled={!target}
+                onPress={() => {
+                  if (!target) return;
+                  set([
+                    {
+                      food: { ...study, amount: target },
+                      detail:
+                        "Scaled from Yeo et al. (2021) · See Settings for source. Undo portions restores the ingredients.",
+                      grams: String(target),
+                    },
+                  ]);
+                  weigh(null);
+                }}
+              />
+            </>
+          )}
         </>
       )}
       {rows.map(({ food, grams, detail }, i) => {

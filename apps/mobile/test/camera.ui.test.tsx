@@ -365,3 +365,36 @@ test("shares conserve weight, invalid weights cannot zero an ingredient", () => 
     false,
   );
 });
+import { studyFood } from "../src/features/capture/study";
+test("study estimates require a matching dish and explicit selection, scaling sodium once", async () => {
+  expect(studyFood("laksa potato chips")).toBeUndefined();
+  expect(studyFood("laksa")?.values.sodium).toBe(1380);
+  const apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{
+        classify: async () => [{ name: "Hainanese chicken rice", score: 0.87 }],
+      }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Hainanese chicken rice");
+  await press("Weigh meal");
+  await type("Net weight (g)", "206");
+  await press("Use study estimate");
+  expect(screen.getByText(/388.5 kcal \/ 19.2 g protein/)).toBeTruthy();
+  expect(screen.getByText(/Sodium 319 mg/)).toBeTruthy();
+  expect(apply).not.toHaveBeenCalled();
+  await press("Confirm meal");
+  expect(apply.mock.calls[0][0]).toEqual([
+    expect.objectContaining({
+      basis: 412,
+      amount: 206,
+      name: "Steamed chicken rice · SG study",
+    }),
+  ]);
+});
