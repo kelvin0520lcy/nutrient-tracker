@@ -33,3 +33,6 @@ NutritionTrackerProposal.pdf
 
 supabase/.temp/
 supabase/.branches/
+
+!apps/mobile/modules/plate-vision/android/
+apps/mobile/modules/plate-vision/android/build/

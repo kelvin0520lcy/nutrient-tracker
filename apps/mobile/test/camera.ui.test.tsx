@@ -16,7 +16,7 @@ const type = (name: string, value: string) =>
 test("barcode miss can be linked to an offline photo transcription", async () => {
   const add = jest.fn();
   await render(<Capture camera={camera} personal={[]} add={add} />);
-  await press("Scan food");
+  await press("Packaged food");
   await press("Scan barcode");
   await press("Test shot");
   await press("Photo of label");
@@ -45,7 +45,7 @@ test("sign-in and retake never upload, send needs a separate tap", async () => {
     await render(
       <Capture camera={camera} login={login} personal={[]} add={add} />,
     );
-    await press("Scan food");
+    await press("Packaged food");
     await press("Photo of label");
     await press("Test shot");
     await press("Retake");
@@ -62,4 +62,31 @@ test("sign-in and retake never upload, send needs a separate tap", async () => {
   } finally {
     AppState.currentState = before;
   }
+});
+import { MealCamera } from "../src/features/capture";
+test("real photo entry runs inference, fixes portions and confirms with a price", async () => {
+  const apply = jest.fn(),
+    classify = jest.fn(async () => [
+      { name: "Hainanese chicken rice", score: 0.87 },
+    ]);
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{ classify }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Hainanese chicken rice");
+  expect(classify).toHaveBeenCalledWith("AAAA");
+  await press("Half White rice");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("90");
+  await type("Meal price", "5.50");
+  expect(apply).not.toHaveBeenCalled();
+  await press("Confirm meal");
+  expect(apply.mock.calls[0]![0][0].amount).toBe(90);
+  expect(apply.mock.calls[0]![0][1].amount).toBe(110);
+  expect(apply.mock.calls[0]![1]).toBe("5.50");
 });

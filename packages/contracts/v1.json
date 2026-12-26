@@ -46,6 +46,18 @@
               "minLength": 1,
               "maxLength": 90
             },
+            "kcalPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 950 },
+                { "type": "null" }
+              ]
+            },
+            "proteinPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
+            },
             "alternative": {
               "anyOf": [
                 { "type": "string", "minLength": 1, "maxLength": 90 },
@@ -61,6 +73,8 @@
             "name",
             "grams",
             "preparation",
+            "kcalPer100",
+            "proteinPer100",
             "alternative",
             "confidence"
           ],

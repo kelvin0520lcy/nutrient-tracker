@@ -1,5 +1,8 @@
+import { useState } from "react";
+import { shortName } from "../catalogue/model";
 import { Pressable, Text, View } from "react-native";
 import {
+  dinner,
   totals,
   keys,
   nutrients,
@@ -26,10 +29,17 @@ export function Summary({
   items: Snapshot[];
   goals?: Goals;
 }) {
+  const [expanded, toggle] = useState(false);
   const values = totals(items);
   const shown = keys.filter(
     (k, i) =>
-      i < 2 || (goals ? goals.pins.includes(k) : i === 2 || values[k].known),
+      i < 2 ||
+      (goals
+        ? goals.pins.includes(k)
+        : (i === 2 &&
+            values[k].known > 0 &&
+            values[k].known < values[k].count) ||
+          (expanded && values[k].known)),
   );
   return (
     <View style={{ gap: 14 }}>
@@ -79,6 +89,12 @@ export function Summary({
                     </View>
                     <Text style={s.note}>
                       Goal {display(target)} {nutrients[k].unit}
+                      {known === count && value !== null
+                        ? " · " +
+                          display(Math.abs(target - value)) +
+                          " " +
+                          (target >= value ? "left" : "over")
+                        : ""}
                     </Text>
                   </>
                 )}
@@ -93,6 +109,13 @@ export function Summary({
         </View>
         <Plate size={134} />
       </View>
+      {!goals && (
+        <Action
+          title={expanded ? "Hide nutrients" : "More nutrients"}
+          kind="light"
+          onPress={() => toggle(!expanded)}
+        />
+      )}
       {shown.length > 2 && (
         <View
           style={[
@@ -148,7 +171,7 @@ export function Details({ items }: { items: Snapshot[] }) {
     <View style={s.card}>
       {items.map((item, i) => (
         <View key={i} style={{ gap: 4 }}>
-          <Text style={s.heading}>{item.name}</Text>
+          <Text style={s.heading}>{shortName(item)}</Text>
           <Text style={s.note}>
             {item.amount} g eaten · {item.batch ? "Batch" : "Label"} per{" "}
             {item.basis} g
@@ -185,6 +208,7 @@ export function DayView({
   goals,
   orders,
   repeat,
+  manual,
   editGoals,
 }: {
   day: string;
@@ -195,9 +219,29 @@ export function DayView({
   goals: Goals;
   orders: Order[];
   repeat: (order: Order) => void;
+  manual: () => void;
   editGoals: () => void;
 }) {
   const cash = spending(meals.map((m) => m.purchase));
+  const used = totals(meals.flatMap((m) => m.items)).energy;
+  const picks = currencies.flatMap((c) => {
+    const limit = goals.limits[c];
+    if (
+      !goals.targets.energy ||
+      limit === undefined ||
+      cash.missing ||
+      used.known !== used.count
+    )
+      return [];
+    return dinner(
+      orders,
+      goals.targets.energy - (used.value ?? 0),
+      limit - cash[c],
+      c,
+    )
+      .slice(0, 2)
+      .map((r) => ({ ...r, c }));
+  });
   return (
     <>
       <View style={[s.row, { justifyContent: "space-between" }]}>
@@ -291,21 +335,57 @@ export function DayView({
           {!!cash.prepaid && <Text style={s.note}>{cash.prepaid} prepaid</Text>}
         </View>
       </View>
-      {!!orders.length && (
-        <View style={{ gap: 8 }}>
-          <Text style={s.kicker}>Order again</Text>
-          <View style={s.row}>
-            {orders.slice(0, 3).map((o) => (
-              <Action
-                key={o.id}
-                title={o.title}
-                label={"Repeat " + o.title}
-                kind="light"
-                onPress={() => repeat(o)}
-              />
-            ))}
-          </View>
+      <Action
+        title="Enter manually"
+        label="Add meal"
+        kind="light"
+        onPress={manual}
+      />
+      {picks.length > 0 ? (
+        <View style={{ gap: 6 }}>
+          <Text style={s.kicker}>Fits today · protein per dollar</Text>
+          {picks.map(
+            ({ order, c, price: amount, energy, protein, ratio, date }) => (
+              <Pressable
+                key={order.id}
+                accessibilityRole="button"
+                accessibilityLabel={"Repeat " + order.title}
+                style={s.rule}
+                onPress={() => repeat(order)}
+              >
+                <Text style={s.heading}>{order.title} ↗</Text>
+                <Text style={s.number}>
+                  {money(amount, c)} · {display(energy)} kcal ·{" "}
+                  {display(protein)} g protein
+                </Text>
+                <Text style={s.note}>
+                  {display(ratio)} g / {c} · Price from {date}
+                </Text>
+              </Pressable>
+            ),
+          )}
+          <Text style={s.note}>
+            Only priced meals with complete calories and protein. Other
+            favourites are in Meals.
+          </Text>
         </View>
+      ) : (
+        !!orders.length && (
+          <View style={{ gap: 8 }}>
+            <Text style={s.kicker}>Repeat a favourite</Text>
+            <View style={s.row}>
+              {orders.slice(0, 3).map((o) => (
+                <Action
+                  key={o.id}
+                  title={o.title}
+                  label={"Repeat " + o.title}
+                  kind="light"
+                  onPress={() => repeat(o)}
+                />
+              ))}
+            </View>
+          </View>
+        )
       )}
       <View
         style={[
@@ -324,11 +404,11 @@ export function DayView({
       {!meals.length && (
         <View style={{ gap: 4 }}>
           <Text style={s.number}>No meals yet</Text>
-          <Text style={s.note}>Tap + to enter a meal or look up a food.</Text>
+          <Text style={s.note}>Tap the camera to photograph a meal.</Text>
         </View>
       )}
       {meals.map((m) => {
-        const names = m.items.map((i) => i.name).join(", ");
+        const names = m.items.map(shortName).join(", ");
         const n = totals(m.items);
         return (
           <Pressable

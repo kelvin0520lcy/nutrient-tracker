@@ -79,4 +79,4 @@ Keep regional databases and campus menus as references until reuse is cleared. O
 
 ### S03 infrastructure checkpoint
 
-[Testing backend](decisions/testing-backend.md) deployed with a read-only database probe and empty private access list. The [Phase 3 branch](phase-3.md) adds optional sign-in, scan capture, authorisation, metering and concurrency controls for local review. Live scan deployment and paid evaluation remain pending.
+The [testing backend](decisions/testing-backend.md) now includes the [photo pilot](decisions/photo-first.md). The owner authorised live testing for one allowlisted account with a US$5 monthly ceiling after S04. S01–S04 have an Android test build. Q01 has budget and energy filtering with protein per dollar. Multilingual coverage, Q02 accuracy qualification and Q03 release checks remain open. No production rollout.

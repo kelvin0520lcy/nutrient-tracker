@@ -3,11 +3,11 @@
     "name": "Daily Plate",
     "slug": "daily-plate",
     "scheme": "dailyplate",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.kelvinlee10.dailyplate.dev",
-      "buildNumber": "3"
+      "buildNumber": "4"
     },
     "android": {
       "package": "com.kelvinlee10.dailyplate.dev",
@@ -18,10 +18,17 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Select a meal photo for analysis.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-camera",
         {

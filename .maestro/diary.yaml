@@ -42,6 +42,9 @@ name: Offline diary on a fresh test installation
 - inputText: "100"
 - hideKeyboard
 - scrollUntilVisible:
+    element: "Food 2 more nutrients"
+- tapOn: "Food 2 more nutrients"
+- scrollUntilVisible:
     element: "Food 2 Sodium"
 - tapOn: "Food 2 Energy"
 - inputText: "0"

@@ -1,0 +1,8 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group='expo.modules.platevision'
+version='1.0.0'
+android { androidResources { noCompress += "tflite" }; namespace 'expo.modules.platevision' }
+dependencies { implementation 'com.google.ai.edge.litert:litert:1.4.2' }

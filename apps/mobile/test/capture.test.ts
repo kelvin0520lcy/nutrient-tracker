@@ -48,3 +48,21 @@ test("cancel before send and ignore a late response even if adapter ignores abor
   );
   assert.equal(controller.signal.aborted, true);
 });
+test("unlisted dishes use editable model estimates without claiming catalogue provenance", () => {
+  const result = example("plate");
+  if (result.mode !== "plate") throw Error();
+  result.items = [
+    {
+      ...result.items[0]!,
+      name: "Tempeh sambal bowl",
+      grams: 250,
+      kcalPer100: 175,
+      proteinPer100: 9,
+    },
+  ];
+  const item = suggestions(result, [])[0]!;
+  assert.equal(item.food.source, undefined);
+  assert.equal(item.food.amount, 250);
+  assert.equal(item.food.values.energy, 175);
+  assert.equal(item.food.values.protein, 9);
+});

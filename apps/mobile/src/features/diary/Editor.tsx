@@ -114,7 +114,7 @@ function ItemEditor({
             unknown values blank.
           </Text>
           <View style={s.row}>
-            {keys.slice(0, more ? keys.length : 3).map((key) => (
+            {keys.slice(0, more ? keys.length : 2).map((key) => (
               <Field
                 key={key}
                 numeric
@@ -134,6 +134,7 @@ function ItemEditor({
           </View>
           <Action
             kind="light"
+            label={prefix + (more ? " fewer nutrients" : " more nutrients")}
             title={more ? "Fewer nutrients" : "More nutrients"}
             onPress={() => setMore(!more)}
           />

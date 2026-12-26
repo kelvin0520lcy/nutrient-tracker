@@ -103,7 +103,7 @@ const paths: Record<IconName, string> = {
   Saved: "M6 3h12v18l-6-4-6 4z",
   Week: "M3 20h18 M6 16V9 M12 16V4 M18 16v-5",
   More: "M4 6h16 M4 12h16 M4 18h16",
-  Add: "M12 4v16 M4 12h16",
+  Add: "M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   Back: "M15 5l-7 7 7 7",
   Next: "M9 5l7 7-7 7",
   Goals: "M12 2v5 M12 17v5 M2 12h5 M17 12h5",

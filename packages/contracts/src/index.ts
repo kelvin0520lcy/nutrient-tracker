@@ -13,6 +13,8 @@ export const outputs = {
           name,
           grams,
           preparation: name,
+          kcalPer100: z.number().min(0).max(950).nullable(),
+          proteinPer100: z.number().min(0).max(100).nullable(),
           alternative: name.nullable(),
           confidence: z.enum(["low", "medium", "high"]),
         }),
@@ -61,6 +63,8 @@ export function example(mode: Mode): Result {
           {
             name: "white rice",
             grams: 180,
+            kcalPer100: null,
+            proteinPer100: null,
             preparation: "cooked",
             alternative: "brown rice",
             confidence: "medium",
@@ -68,6 +72,8 @@ export function example(mode: Mode): Result {
           {
             name: "chicken breast",
             grams: 100,
+            kcalPer100: null,
+            proteinPer100: null,
             preparation: "roasted",
             alternative: null,
             confidence: "low",

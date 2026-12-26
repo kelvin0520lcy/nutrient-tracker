@@ -80,6 +80,7 @@ test("manual confirmation, partial coverage, edit, copy and delete", async () =>
   await type("Food 2 eaten grams", "100");
   await type("Food 2 Energy", "0");
   await type("Food 2 Protein", "0");
+  await press("Food 2 more nutrients");
   await type("Food 2 Sodium", "200");
   await press("Review meal");
   expect(screen.getByText("200 mg")).toBeTruthy();
@@ -226,6 +227,7 @@ test("making a recipe from catalogue food stays out of the diary", async () => {
   await fireEvent.press(screen.getByText(/Rice, white, long-grain/));
   await press("Review meal");
   await press("Name saved meal");
+  await press("Recipe options");
   await press("Recipe");
   await type("Order name", "Rice batch");
   await type("Cooked batch (g)", "120");
@@ -264,7 +266,7 @@ test("typed UPC matches a saved EAN, remains editable and needs confirmation", a
     },
   });
   await press("Add meal");
-  await press("Scan food");
+  await press("Packaged food");
   await type("Barcode", "001234567890");
   await press("Use Oats");
   expect(screen.getByLabelText("Food 1 name").props.value).toBe("Oats");
@@ -272,19 +274,10 @@ test("typed UPC matches a saved EAN, remains editable and needs confirmation", a
   expect(screen.getByText("100 kcal")).toBeTruthy();
   expect(diary.save).not.toHaveBeenCalled();
 });
-test("sample correction halves only rice, undo restores, cancel never writes", async () => {
-  const diary = await setup();
-  await press("Add meal");
-  await press("Scan food");
-  await press("Try sample plate");
-  await press("Half portion 1");
-  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("90");
-  expect(screen.getByLabelText("Portion 2 grams").props.value).toBe("100");
-  await press("Undo changes");
-  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("180");
-  await press("Use suggestions");
-  await press("Review meal");
-  expect(screen.getByText("Review meal")).toBeTruthy();
-  await press("Cancel");
-  expect(diary.save).not.toHaveBeenCalled();
+test("primary button opens the meal camera without packaged foods or samples", async () => {
+  await setup();
+  await press("Photograph meal");
+  expect(screen.getByText("What’s on your plate?")).toBeTruthy();
+  expect(screen.queryByText("Scan barcode")).toBeNull();
+  expect(screen.queryByText("Try sample plate")).toBeNull();
 });

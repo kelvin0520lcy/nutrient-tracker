@@ -1,3 +1,4 @@
+import { shortName } from "../catalogue/model";
 import { useState, useEffect } from "react";
 import {
   AppState,
@@ -11,7 +12,13 @@ import {
 import { Action, styles as s, color } from "../../ui/controls";
 import { localDay, StaleMeal, type Meal, type Diary } from "./model";
 import { startDraft, review, type Draft } from "./draft";
-import { Capture, type Login, type Camera } from "../capture";
+import {
+  MealCamera,
+  type Vision,
+  Capture,
+  type Login,
+  type Camera,
+} from "../capture";
 import { Editor } from "./Editor";
 import { type Order, servings, scale } from "@diary/core";
 import type { Book } from "../../book";
@@ -23,6 +30,7 @@ import { Files } from "../backup";
 import { DayView, Details, Summary, Bill } from "./Summary";
 
 type Screen =
+  | { kind: "camera"; draft: Draft }
   | { kind: "list" }
   | { kind: "Saved" | "Week" | "More" | "goals" | "backup" }
   | { kind: "saveOrder"; order: Order; replace: boolean }
@@ -43,6 +51,7 @@ export function DiaryScreen({
   uuid,
   book,
   login,
+  vision,
   camera,
   onReset,
 }: {
@@ -50,6 +59,7 @@ export function DiaryScreen({
   uuid: () => string;
   book: Book;
   login?: Login;
+  vision?: Vision;
   camera?: Camera;
   onReset: () => void;
 }) {
@@ -139,7 +149,8 @@ export function DiaryScreen({
     setOrigin(undefined);
     setCreating(false);
     if (next === "Diary") show(today);
-    else if (next === "Add") form(startDraft(day, uuid));
+    else if (next === "Add")
+      navigate({ kind: "camera", draft: startDraft(day, uuid) });
     else navigate({ kind: next });
   }
   function repeat(o: Order) {
@@ -169,12 +180,7 @@ export function DiaryScreen({
     const order: Order = {
       id: old?.id ?? uuid(),
       version: (old?.version ?? 0) + 1,
-      title:
-        old?.title ??
-        items
-          .map((i) => i.name)
-          .join(" + ")
-          .slice(0, 100),
+      title: old?.title ?? items.map(shortName).join(" + ").slice(0, 100),
       stall,
       purchase,
       foods: recipe && !creating ? old.foods : foods,
@@ -213,6 +219,50 @@ export function DiaryScreen({
               onPress={() => show(day)}
             />
           </View>
+        )}
+        {page.kind === "camera" && (
+          <>
+            <MealCamera
+              camera={camera}
+              vision={vision}
+              login={login}
+              orders={book.library.list()}
+              manual={() => form(page.draft)}
+              apply={(foods, cost, edit) => {
+                const draft = {
+                  ...page.draft,
+                  cost,
+                  inputs: foods.map((food) => ({
+                    ...food,
+                    amount: String(food.amount),
+                    basis: String(food.basis),
+                    values: Object.fromEntries(
+                      Object.entries(food.values).map(([k, v]) => [
+                        k,
+                        String(v),
+                      ]),
+                    ),
+                  })),
+                };
+                if (edit) return form(draft);
+                try {
+                  diary.save(review(draft, today).command);
+                  show(draft.day);
+                } catch {
+                  setError(
+                    Error(
+                      "Couldn’t save this meal. Check the portions and retry.",
+                    ),
+                  );
+                }
+              }}
+            />
+            {error && (
+              <Text accessibilityRole="alert" style={s.text}>
+                {error.message}
+              </Text>
+            )}
+          </>
         )}
         {page.kind === "Saved" && (
           <Saved
@@ -303,6 +353,7 @@ export function DiaryScreen({
               goals={book.goals.effective(day)}
               orders={book.library.list()}
               repeat={repeat}
+              manual={() => form(startDraft(day, uuid))}
               editGoals={() => navigate({ kind: "goals" })}
               select={show}
               open={(meal) =>

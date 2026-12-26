@@ -52,7 +52,17 @@ export function suggestions(result: Result, personal: Food[]) {
       search(item.name)[0];
     const food: Food = match
       ? { ...match, amount: item.grams }
-      : { name: item.name, basis: 100, amount: item.grams, values: {} };
+      : {
+          name: item.name,
+          basis: 100,
+          amount: item.grams,
+          values: {
+            ...(item.kcalPer100 !== null ? { energy: item.kcalPer100 } : {}),
+            ...(item.proteinPer100 !== null
+              ? { protein: item.proteinPer100 }
+              : {}),
+          },
+        };
     return {
       food,
       note:

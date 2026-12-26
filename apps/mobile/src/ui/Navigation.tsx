@@ -27,7 +27,7 @@ export function Navigation({
             key={tab}
             accessibilityRole="button"
             accessibilityState={{ selected: active === tab }}
-            accessibilityLabel={add ? "Add meal" : tab}
+            accessibilityLabel={add ? "Photograph meal" : tab}
             style={{
               flex: 1,
               alignItems: "center",
@@ -60,7 +60,14 @@ export function Navigation({
                     fontWeight: active === tab ? "800" : "500",
                   }}
                 >
-                  {tab}
+                  {
+                    {
+                      Diary: "Home",
+                      Saved: "Meals",
+                      Week: "Progress",
+                      More: "Settings",
+                    }[tab]
+                  }
                 </Text>
               </>
             )}
