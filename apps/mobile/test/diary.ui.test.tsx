@@ -388,3 +388,48 @@ test("saved search filters recent photos by caption and ingredient", async () =>
   expect(screen.queryByText("No matches.")).toBeNull();
   expect(list).toHaveBeenCalledTimes(1);
 });
+test("personal search results do not also report no matches", async () => {
+  const library = {
+    list: () => [
+      {
+        id: "unique",
+        version: 1,
+        title: "Dish",
+        foods: [
+          {
+            name: "Custom bun",
+            amount: 60,
+            basis: 100,
+            values: { protein: 10 },
+          },
+        ],
+      },
+    ],
+    save: jest.fn(),
+    remove: jest.fn(),
+  };
+  await setup({ library });
+  await press("Add meal");
+  await press("Find a food");
+  await type("Search 100 ingredients", "Custom bun");
+  expect(screen.getByText("Custom bun")).toBeTruthy();
+  expect(screen.queryByText(/No match\./)).toBeNull();
+});
+test("recipe editor accepts decimal commas but rejects exponents", async () => {
+  const save = jest.fn();
+  await setup({ library: { list: () => [], save, remove: jest.fn() } });
+  await fill();
+  await press("Save as favourite");
+  await press("Recipe options");
+  await press("Recipe");
+  await type("Cooked batch (g)", "1e3");
+  await type("Portion (g)", "20");
+  await press("Save to library");
+  expect(save).not.toHaveBeenCalled();
+  await type("Cooked batch (g)", "80,5");
+  await type("Portion (g)", "40,25");
+  await press("Save to library");
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ yieldGrams: 80.5, portion: 40.25 }),
+  );
+});

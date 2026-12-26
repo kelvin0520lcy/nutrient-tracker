@@ -16,6 +16,9 @@ export function SearchFoods({
       <Action kind="light" title="Find a food" onPress={() => setQuery("")} />
     );
   const matches = search(query);
+  const saved = personal
+    .filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .slice(0, 4);
   return (
     <>
       <View style={s.row}>
@@ -26,26 +29,21 @@ export function SearchFoods({
           change={setQuery}
         />
       </View>
-      {personal
-        .filter((f) =>
-          f.name.toLowerCase().includes(query.trim().toLowerCase()),
-        )
-        .slice(0, 4)
-        .map((f, i) => (
-          <Pressable
-            key={i}
-            style={s.rule}
-            accessibilityRole="button"
-            accessibilityLabel={"Use saved " + f.name}
-            onPress={() => {
-              choose(f);
-              setQuery(undefined);
-            }}
-          >
-            <Text style={s.label}>{f.name}</Text>
-            <Text style={s.note}>Saved ingredient · {f.amount} g</Text>
-          </Pressable>
-        ))}
+      {saved.map((f, i) => (
+        <Pressable
+          key={i}
+          style={s.rule}
+          accessibilityRole="button"
+          accessibilityLabel={"Use saved " + f.name}
+          onPress={() => {
+            choose(f);
+            setQuery(undefined);
+          }}
+        >
+          <Text style={s.label}>{f.name}</Text>
+          <Text style={s.note}>Saved ingredient · {f.amount} g</Text>
+        </Pressable>
+      ))}
       <Text style={s.note}>USDA FoodData Central · SR Legacy · per 100 g</Text>
       {matches.slice(0, 5).map((food) => (
         <Pressable
@@ -63,7 +61,7 @@ export function SearchFoods({
           </Text>
         </Pressable>
       ))}
-      {!matches.length && (
+      {!matches.length && !saved.length && (
         <Text style={s.note}>No match. Enter your own label below.</Text>
       )}
       <Action

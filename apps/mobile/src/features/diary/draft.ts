@@ -1,3 +1,4 @@
+import { readDecimal } from "@diary/core";
 import {
   cents,
   estimatePrice,
@@ -73,10 +74,9 @@ export function startDraft(
   };
 }
 function decimal(text: string) {
-  const value = text.trim().replace(",", ".");
-  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(value))
-    throw Error("Use numbers for grams and nutrients.");
-  return Number(value);
+  const value = readDecimal(text);
+  if (Number.isNaN(value)) throw Error("Use numbers for grams and nutrients.");
+  return value;
 }
 function parse(input: Input): Food {
   const values: Values = {};

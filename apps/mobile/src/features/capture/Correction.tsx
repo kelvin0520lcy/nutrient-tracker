@@ -1,3 +1,4 @@
+import { readDecimal } from "@diary/core";
 import { inconsistent } from "./measurement";
 import { nutrients } from "@diary/core";
 import { useState } from "react";
@@ -21,8 +22,7 @@ export function Correction({
       grams: String(row.food.amount),
     }));
   const [rows, set] = useState(original);
-  const valid = (v: string) =>
-    /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 && Number(v) <= 10000;
+  const valid = (v: string) => readDecimal(v) > 0 && readDecimal(v) <= 10000;
   return (
     <>
       <Text style={s.heading}>Check the portions</Text>
@@ -101,7 +101,7 @@ export function Correction({
                 title="Half"
                 label={"Half portion " + (i + 1)}
                 disabled={!valid(grams)}
-                onPress={() => change(String(Number(grams) / 2))}
+                onPress={() => change(String(readDecimal(grams) / 2))}
               />
               {rows.length > 1 && (
                 <Action
@@ -121,9 +121,14 @@ export function Correction({
       />
       <Action
         title="Use suggestions"
-        disabled={rows.some((r) => !valid(r.grams) || !r.food.name.trim())}
+        disabled={rows.some(
+          (r) =>
+            !valid(r.grams) ||
+            !r.food.name.trim() ||
+            r.food.name.trim().length > 100,
+        )}
         onPress={() =>
-          accept(rows.map((r) => ({ ...r.food, amount: Number(r.grams) })))
+          accept(rows.map((r) => ({ ...r.food, amount: readDecimal(r.grams) })))
         }
       />
     </>

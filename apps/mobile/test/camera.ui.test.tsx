@@ -485,3 +485,13 @@ test("portion editing rejects scientific notation and accepts comma decimals", a
   await press("Confirm meal");
   expect(apply.mock.calls[0][0][0].amount).toBe(123.5);
 });
+test("label correction accepts decimal comma with half serving", async () => {
+  const accept = jest.fn();
+  await render(
+    <Correction result={example("label")} personal={[]} accept={accept} />,
+  );
+  await type("Portion 1 grams", "80,5");
+  await press("Half portion 1");
+  await press("Use suggestions");
+  expect(accept.mock.calls[0][0][0].amount).toBe(40.25);
+});

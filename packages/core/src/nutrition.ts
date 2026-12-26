@@ -72,3 +72,11 @@ export function kcalFromKj(kj: number) {
 export function sodiumMg(amount: number, unit: "g" | "mg") {
   return unit === "g" ? amount * 1000 : amount;
 }
+
+/** Unsigned user-entered decimal. NaN keeps invalid drafts distinct from zero. */
+export function readDecimal(input: string) {
+  const text = input.trim().replace(",", ".");
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(text)) return NaN;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : NaN;
+}

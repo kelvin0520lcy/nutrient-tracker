@@ -1,3 +1,4 @@
+import { readDecimal } from "@diary/core";
 import { MealPhoto } from "../../ui/MealPhoto";
 import type { Meal } from "../diary/model";
 import { shortName } from "../catalogue/model";
@@ -196,8 +197,8 @@ export function SaveOrder({
       const order = {
         ...base,
         title: title.trim(),
-        yieldGrams: batch ? Number(yieldText) : undefined,
-        portion: batch ? Number(portion) : undefined,
+        yieldGrams: batch ? readDecimal(yieldText) : undefined,
+        portion: batch ? readDecimal(portion) : undefined,
       };
       servings(order);
       save(order);

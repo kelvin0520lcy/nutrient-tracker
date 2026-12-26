@@ -1,3 +1,4 @@
+import { readDecimal } from "@diary/core";
 import { studyFood } from "./study";
 import { distribute } from "./measurement";
 import { useState } from "react";
@@ -47,9 +48,7 @@ export function Portions({
   const [rows, set] = useState(initial);
   const list = rows.map((r) => ({
     ...r.food,
-    amount: /^(?:\d+[.,]?\d*|[.,]\d+)$/.test(r.grams.trim())
-      ? Number(r.grams.replace(",", "."))
-      : NaN,
+    amount: readDecimal(r.grams),
   }));
   const invalid = list.some((f) => !(f.amount > 0 && f.amount <= 10000));
   const [weight, weigh] = useState<string | null>(null);

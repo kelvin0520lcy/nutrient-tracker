@@ -1,3 +1,4 @@
+import { readDecimal } from "@diary/core";
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import {
@@ -48,8 +49,9 @@ export function GoalEditor({
       for (const key of keys) {
         const text = values[key]?.trim();
         if (!text) continue;
-        if (!/^\d+([.,]\d+)?$/.test(text)) throw Error();
-        result.targets[key] = Number(text.replace(",", "."));
+        const n = readDecimal(text);
+        if (!(n > 0 && n <= 1e10)) throw Error();
+        result.targets[key] = n;
       }
       targets.set(result);
       done();
