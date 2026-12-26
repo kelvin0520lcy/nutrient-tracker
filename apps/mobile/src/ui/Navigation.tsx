@@ -33,6 +33,7 @@ export function Navigation({
         return (
           <Pressable
             key={tab}
+            testID={"tab-" + tabNames[tab].toLowerCase().replaceAll(" ", "-")}
             accessibilityRole="button"
             accessibilityState={{ selected: active === tab }}
             accessibilityLabel={tabNames[tab]}

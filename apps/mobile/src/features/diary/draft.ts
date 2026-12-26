@@ -1,5 +1,5 @@
-import { readDecimal } from "@diary/core";
 import {
+  readDecimal,
   cents,
   estimatePrice,
   keys,
@@ -9,6 +9,7 @@ import {
   type Nutrient,
 } from "@diary/core";
 import { preview, type Meal, type Save } from "./model";
+
 export interface Input {
   barcode?: string;
   source?: Food["source"];

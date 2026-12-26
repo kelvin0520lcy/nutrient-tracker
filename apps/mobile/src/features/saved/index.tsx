@@ -1,10 +1,5 @@
-import { readDecimal } from "@diary/core";
-import { MealPhoto } from "../../ui/MealPhoto";
-import type { Meal } from "../diary/model";
-import { shortName } from "../catalogue/model";
-import { useState } from "react";
-import { Text, View, Pressable, ScrollView } from "react-native";
 import {
+  readDecimal,
   servings,
   price,
   totals,
@@ -13,7 +8,12 @@ import {
   type Order,
   type Food,
 } from "@diary/core";
-import type { Library } from "../../book";
+import { MealPhoto } from "../../ui/MealPhoto";
+import { type Meal } from "../diary/model";
+import { shortName } from "../catalogue/model";
+import { useState } from "react";
+import { Text, View, Pressable, ScrollView } from "react-native";
+import { type Library } from "../../book";
 import { Action, Field, color, styles as s } from "../../ui/controls";
 
 export function Saved({

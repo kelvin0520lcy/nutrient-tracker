@@ -1,6 +1,6 @@
 import config from "../app.json";
 import { render, screen, fireEvent } from "@testing-library/react-native";
-import type { Book } from "../src/book";
+import { type Book } from "../src/book";
 import { DiaryScreen } from "../src/features/diary";
 import {
   preview,
@@ -8,6 +8,9 @@ import {
   type Meal,
   StaleMeal,
 } from "../src/features/diary/model";
+import { Summary } from "../src/features/diary/Summary";
+import { Files } from "../src/features/backup";
+import { Saved } from "../src/features/saved";
 
 const press = async (name: string) =>
   fireEvent.press(screen.getByRole("button", { name }));
@@ -289,7 +292,6 @@ test("settings displays the build version", async () => {
   await press("Settings");
   expect(screen.getByText("Version " + config.expo.version)).toBeTruthy();
 });
-import { Summary } from "../src/features/diary/Summary";
 test("daily sodium is explained and unpinned nutrients are discoverable", async () => {
   await render(
     <Summary
@@ -324,7 +326,6 @@ test("leaving the erase screen invalidates the confirmation", async () => {
   expect(reset).not.toHaveBeenCalled();
 });
 
-import { Files } from "../src/features/backup";
 test("failed erasure is reported separately from success", async () => {
   const reset = jest.fn();
   await render(
@@ -356,7 +357,6 @@ test("manual editing reads the saved ingredient list once and skips photos", asy
   expect(list).toHaveBeenCalledTimes(1);
   expect(list).toHaveBeenCalledWith(false);
 });
-import { Saved } from "../src/features/saved";
 test("saved search filters recent photos by caption and ingredient", async () => {
   const list = jest.fn(() => []);
   const meal = {

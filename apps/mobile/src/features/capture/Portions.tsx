@@ -1,9 +1,5 @@
-import { readDecimal } from "@diary/core";
-import { studyFood } from "./study";
-import { distribute } from "./measurement";
-import { useState } from "react";
-import { View, Text } from "react-native";
 import {
+  readDecimal,
   display,
   nutrients,
   estimatePrice,
@@ -13,8 +9,13 @@ import {
   cents,
   type Food,
 } from "@diary/core";
+import { studyFood } from "./study";
+import { distribute } from "./measurement";
+import { useState } from "react";
+import { View, Text } from "react-native";
 import { shortName } from "../catalogue/model";
 import { styles as s, Action, color, Field } from "../../ui/controls";
+
 export type ApplyMeal = (
   foods: Food[],
   price: string,

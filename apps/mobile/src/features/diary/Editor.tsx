@@ -1,9 +1,8 @@
-import { projectedPrice } from "./draft";
+import { projectedPrice, type Draft, type Input, empty } from "./draft";
 import { useState } from "react";
 import { View, Text } from "react-native";
 import { price, keys, nutrients, type Food } from "@diary/core";
 import { Action, Field, styles as s } from "../../ui/controls";
-import { type Draft, type Input, empty } from "./draft";
 import { SearchFoods } from "../catalogue";
 import { shift } from "./model";
 

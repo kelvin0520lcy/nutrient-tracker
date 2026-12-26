@@ -1,12 +1,11 @@
-import { readDecimal } from "@diary/core";
+import { readDecimal, nutrients, type Food } from "@diary/core";
 import { inconsistent } from "./measurement";
-import { nutrients } from "@diary/core";
 import { useState } from "react";
 import { View, Text } from "react-native";
-import type { Result } from "@diary/contracts";
-import type { Food } from "@diary/core";
+import { type Result } from "@diary/contracts";
 import { Action, Field, styles as s } from "../../ui/controls";
 import { suggestions } from "./model";
+
 export function Correction({
   result,
   personal,

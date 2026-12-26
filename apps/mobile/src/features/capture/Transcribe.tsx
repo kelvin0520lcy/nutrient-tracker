@@ -1,8 +1,8 @@
-import { readDecimal } from "@diary/core";
+import { readDecimal, type Food } from "@diary/core";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import type { Food } from "@diary/core";
 import { Field, Action, styles as s } from "../../ui/controls";
+
 export function Transcribe({ accept }: { accept: (foods: Food[]) => void }) {
   const [name, setName] = useState(""),
     [basis, setBasis] = useState("100"),

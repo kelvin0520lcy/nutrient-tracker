@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import { example } from "@diary/contracts";
-import { Capture, type Camera } from "../src/features/capture";
+import { Capture, type Camera, MealCamera } from "../src/features/capture";
 import { Action } from "../src/ui/controls";
+import { Correction } from "../src/features/capture/Correction";
+import { distribute, inconsistent } from "../src/features/capture/measurement";
+import { studyFood } from "../src/features/capture/study";
+
 const originalState = AppState.currentState;
 beforeEach(() => {
   AppState.currentState = "active";
@@ -70,7 +74,6 @@ test("sign-in and retake never upload, send needs a separate tap", async () => {
     AppState.currentState = before;
   }
 });
-import { MealCamera } from "../src/features/capture";
 test("real photo entry runs inference, fixes portions and confirms with a price", async () => {
   const apply = jest.fn(),
     classify = jest.fn(async () => [
@@ -304,7 +307,6 @@ test("correcting an unsure dish refocuses the result and removes discarded guess
   expect(screen.getByText("Confirm meal")).toBeTruthy();
 });
 
-import { Correction } from "../src/features/capture/Correction";
 test("net food weight anchors serving controls and never saves on its own", async () => {
   const apply = jest.fn();
   await render(
@@ -357,7 +359,6 @@ test("inconsistent label shows the suspect numbers and lets me correct the produ
   await press("Use suggestions");
   expect(accept.mock.calls[0][0][0].name).toBe("Rice tray");
 });
-import { distribute, inconsistent } from "../src/features/capture/measurement";
 test("shares conserve weight, invalid weights cannot zero an ingredient", () => {
   expect(distribute([1, 1, 1], "10,01")).toEqual([3.34, 3.33, 3.34]);
   expect(distribute([1, 100], "0.01")).toBeUndefined();
@@ -366,7 +367,6 @@ test("shares conserve weight, invalid weights cannot zero an ingredient", () => 
     false,
   );
 });
-import { studyFood } from "../src/features/capture/study";
 test("study estimates require a matching dish and explicit selection, scaling sodium once", async () => {
   expect(studyFood("laksa potato chips")).toBeUndefined();
   expect(studyFood("laksa")?.values.sodium).toBe(1380);

@@ -2,7 +2,8 @@ appId: com.kelvinlee10.dailyplate.dev
 name: Catalogue recipe, price and weekly nutrition on an empty test diary
 ---
 - launchApp
-- tapOn: "Meals"
+- tapOn:
+    id: "tab-meals"
 - tapOn: "Create saved meal"
 - scrollUntilVisible:
     element: "Find a food"

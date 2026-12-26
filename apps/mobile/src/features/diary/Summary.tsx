@@ -449,7 +449,7 @@ export function DayView({
           },
         ]}
       >
-        <Text style={s.heading}>Meals</Text>
+        <Text style={s.heading}>Logged meals</Text>
         <Text style={s.note}>{meals.length} logged</Text>
       </View>
       {!meals.length && (
