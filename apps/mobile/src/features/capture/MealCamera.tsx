@@ -27,6 +27,7 @@ export type Vision = {
   pick?: () => Promise<string | undefined>;
 };
 interface Props {
+  reveal?: () => void;
   camera?: Camera;
   vision?: Vision;
   login?: Login;
@@ -35,6 +36,7 @@ interface Props {
   apply: (foods: Food[], price: string, edit: boolean) => void;
 }
 export function MealCamera({
+  reveal,
   camera: Lens,
   vision,
   login,
@@ -80,6 +82,10 @@ export function MealCamera({
     };
   }, []);
   function select(dish: string) {
+    if (dish) {
+      setGuesses([]);
+      reveal?.();
+    }
     setPortion("");
     setDetails([]);
     name(dish);
@@ -107,6 +113,7 @@ export function MealCamera({
         );
         replace(rows.map((r) => r.food));
         remote(true);
+        reveal?.();
         if (result.mode === "plate") {
           name(
             result.dish?.trim() ||
@@ -165,16 +172,13 @@ export function MealCamera({
     try {
       const list = await vision.classify(image);
       if (op.signal.aborted) return;
-      setGuesses(list);
+      setGuesses(list.filter((g) => estimate(g.name, orders).length > 0));
       if (list[0] && list[0].score >= 0.4) {
         select(list[0].name);
         notify(reason);
       } else
         notify(
-          (
-            reason +
-            " Unsure which dish this is. Choose below or enter it manually."
-          ).trim(),
+          (reason + " Unsure which dish this is. Try a name below.").trim(),
         );
     } catch {
       if (!op.signal.aborted)
@@ -302,7 +306,11 @@ export function MealCamera({
               {message}
             </Text>
           )}
-          {!!title && <Text style={s.heading}>{title}</Text>}
+          {!!title && (
+            <Text style={s.heading}>
+              {title.slice(0, 1).toUpperCase() + title.slice(1)}
+            </Text>
+          )}
           {!!portion && <Text style={s.note}>{portion}</Text>}
           {!cloud && guesses.length > 0 && (
             <View style={s.row}>
@@ -330,8 +338,7 @@ export function MealCamera({
             />
           ) : (
             <Text style={s.note}>
-              Try a well-lit photo with the whole meal inside the square, or
-              search for a dish below.
+              For a new photo, fit the whole meal inside the square.
             </Text>
           )}
           {!cloud && (

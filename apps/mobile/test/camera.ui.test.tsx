@@ -277,3 +277,28 @@ test("weak offline noodle guess is offered without preselecting a meal", async (
   await press("Char kway teow");
   expect(screen.getByText("Confirm meal")).toBeTruthy();
 });
+test("correcting an unsure dish refocuses the result and removes discarded guesses", async () => {
+  const reveal = jest.fn();
+  const classify = async () => [
+    { name: "Ramen", score: 0.25 },
+    { name: "Misua", score: 0.1 },
+  ];
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{ classify }}
+      orders={[]}
+      manual={jest.fn()}
+      apply={jest.fn()}
+      reveal={reveal}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText(/Unsure/);
+  reveal.mockClear();
+  await type("Change dish", "laksa");
+  await press("laksa");
+  expect(reveal).toHaveBeenCalled();
+  expect(screen.queryByText("Ramen")).toBeNull();
+  expect(screen.getByText("Confirm meal")).toBeTruthy();
+});
