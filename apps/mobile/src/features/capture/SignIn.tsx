@@ -37,7 +37,11 @@ export function SignIn({
   return (
     <View style={s.card}>
       <Text style={s.heading}>Pilot sign-in</Text>
-      <Text style={s.note}>For this scan only. Signing in sends no photo.</Text>
+      <Text style={s.note}>
+        Stay signed in on this device. Meal photos will be sent automatically to
+        OpenAI via Supabase. Labels still require confirmation. Sign out in
+        Settings.
+      </Text>
       <TextInput
         style={s.field}
         keyboardType="email-address"

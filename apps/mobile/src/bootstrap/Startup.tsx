@@ -8,11 +8,16 @@ import { scanClient } from "../platform/scanClient";
 import { recognise } from "../platform/vision";
 import { pickPlate, discardPhotos } from "../platform/photo";
 import { NativeCamera } from "../platform/NativeCamera";
-import { openDiary } from "../platform/native";
+import { openDiary, scanVault } from "../platform/native";
 import { DiaryScreen } from "../features/diary";
 import { Action, styles } from "../ui/controls";
 
-const login = scanClient(process.env.EXPO_PUBLIC_PLATE_TEST_KEY, randomUUID);
+const login = scanClient(
+  process.env.EXPO_PUBLIC_PLATE_TEST_KEY,
+  randomUUID,
+  fetch,
+  scanVault,
+);
 let opening: ReturnType<typeof openDiary> | undefined;
 function connect() {
   if (!opening) {
@@ -59,6 +64,7 @@ export function Startup() {
         book={diary}
         uuid={randomUUID}
         onReset={() => {
+          login?.signOut?.();
           opening = undefined;
           setDiary(undefined);
           setRetry((n) => n + 1);

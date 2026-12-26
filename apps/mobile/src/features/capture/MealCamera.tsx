@@ -49,7 +49,9 @@ export function MealCamera({
   const [busy, lock] = useState("");
   const [message, notify] = useState("");
   const [signing, sign] = useState(false);
-  const [scan, setScan] = useState<Scanner>();
+  const [scan, setScan] = useState<Scanner | undefined>(() =>
+    login?.resume?.(),
+  );
   const [cloud, remote] = useState(false);
   const [query, search] = useState("");
   const active = useRef<AbortController | null>(null);

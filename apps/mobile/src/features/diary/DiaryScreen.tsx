@@ -66,6 +66,7 @@ export function DiaryScreen({
   const [today, setToday] = useState(() => localDay(new Date()));
   const [day, setDay] = useState(today);
   const [meals, setMeals] = useState(() => read(diary, day));
+  const [logout, setLogout] = useState("");
   const [page, setPage] = useState<Screen>({ kind: "list" });
   const [busy, lock] = useState(false);
   const [origin, setOrigin] = useState<Order>();
@@ -308,6 +309,25 @@ export function DiaryScreen({
               kind="light"
               onPress={() => navigate({ kind: "backup" })}
             />
+            {login?.resume?.() && (
+              <Action
+                kind="light"
+                title="Sign out on this device"
+                onPress={() => {
+                  try {
+                    login.signOut?.();
+                    setLogout("Signed out. Meal photos stay offline.");
+                  } catch {
+                    setLogout(
+                      "Could not clear sign-in. Unlock the device and retry.",
+                    );
+                  }
+                }}
+              />
+            )}
+            {logout && (logout.startsWith("Could") || !login?.resume?.()) && (
+              <Text style={s.note}>{logout}</Text>
+            )}
             <Text style={s.heading}>About Daily Plate</Text>
             <Text style={s.note}>
               This diary stays on your device. Export a private backup before
