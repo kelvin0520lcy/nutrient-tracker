@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { AppState, View, Text, Image, ActivityIndicator } from "react-native";
 import {
   display,
+  estimatePrice,
+  price as displayPrice,
   scale,
   totals,
   cents,
@@ -33,7 +35,7 @@ interface Props {
   login?: Login;
   orders: Order[];
   manual: () => void;
-  apply: (foods: Food[], price: string, edit: boolean) => void;
+  apply: (foods: Food[], price: string, edit: boolean, dish?: string) => void;
 }
 export function MealCamera({
   reveal,
@@ -331,6 +333,7 @@ export function MealCamera({
             <Portions
               key={title + String(cloud)}
               foods={foods}
+              dish={title}
               details={details}
               cost={cost}
               price={price}
@@ -388,6 +391,7 @@ export function MealCamera({
 }
 
 function Portions({
+  dish,
   details,
   foods,
   apply,
@@ -395,6 +399,7 @@ function Portions({
   cost,
   price,
 }: {
+  dish: string;
   details: string[];
   foods: Food[];
   apply: Props["apply"];
@@ -546,17 +551,23 @@ function Portions({
           onPress={() => set(initial())}
         />
       </View>
+      {!cost.trim() && (
+        <Text style={s.note}>
+          {displayPrice(estimatePrice([dish, ...list.map((f) => f.name)]))} if
+          blank · enter 0 for free
+        </Text>
+      )}
       {!validPrice && <Text style={s.note}>Use a price like 5.50.</Text>}
       <Action
         title="Confirm meal"
         disabled={!complete || !validPrice}
-        onPress={() => apply(list, cost, false)}
+        onPress={() => apply(list, cost, false, dish)}
       />
       <Action
         title="Edit ingredients & payment"
         kind="light"
         disabled={invalid}
-        onPress={() => apply(list, cost, true)}
+        onPress={() => apply(list, cost, true, dish)}
       />
     </>
   );

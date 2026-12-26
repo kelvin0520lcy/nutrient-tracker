@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text } from "react-native";
-import { keys, nutrients, type Food } from "@diary/core";
+import { estimatePrice, price, keys, nutrients, type Food } from "@diary/core";
 import { Action, Field, styles as s } from "../../ui/controls";
 import { type Draft, type Input, empty } from "./draft";
 import { SearchFoods } from "../catalogue";
@@ -230,7 +230,7 @@ export function Editor({
             <Field
               numeric
               title={"Price (" + draft.currency + ")"}
-              placeholder="Unknown"
+              placeholder="Estimate automatically"
               value={draft.cost ?? ""}
               change={(cost) => change({ ...draft, cost })}
             />
@@ -247,7 +247,17 @@ export function Editor({
         <Text style={s.note}>
           {draft.prepaid
             ? "Already paid. Excluded from daily cash spending."
-            : "Leave blank for unknown. Enter 0 for a free meal."}
+            : draft.cost?.trim()
+              ? "Enter 0 for a free meal."
+              : price(
+                  draft.purchase?.kind === "estimated" &&
+                    draft.purchase.currency === draft.currency
+                    ? draft.purchase
+                    : estimatePrice(
+                        [draft.dish ?? "", ...inputs.map((f) => f.name)],
+                        draft.currency,
+                      ),
+                ) + " if blank. Enter 0 for free."}
         </Text>
       </View>
     </>

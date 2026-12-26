@@ -120,6 +120,8 @@ export function csv(backup: Backup) {
     "unknown_prices",
     "prepaid",
     "items",
+    "estimated_SGD_cents",
+    "estimated_MYR_cents",
     ...keys.flatMap((k) => [k, k + "_known_items"]),
   ];
   const rows = [...days].map(([day, meals]) => {
@@ -129,11 +131,13 @@ export function csv(backup: Backup) {
     return [
       day,
       meals.length,
-      cash.SGD,
-      cash.MYR,
+      cash.SGD - cash.estimated.SGD,
+      cash.MYR - cash.estimated.MYR,
       cash.missing,
       cash.prepaid,
       items.length,
+      cash.estimated.SGD,
+      cash.estimated.MYR,
       ...keys.flatMap((k) => [n[k].value ?? "", n[k].known]),
     ];
   });

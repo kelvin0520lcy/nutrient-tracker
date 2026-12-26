@@ -1,3 +1,4 @@
+import config from "../app.json";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import type { Book } from "../src/book";
 import { DiaryScreen } from "../src/features/diary";
@@ -42,6 +43,7 @@ async function setup(extra: Partial<Book> = {}) {
   };
   await render(
     <DiaryScreen
+      version={config.expo.version}
       book={book}
       onReset={jest.fn()}
       uuid={() => String(++n)}
@@ -147,7 +149,8 @@ test("saved breakfast takes two taps and changing the next portion does not alte
   await press("Review meal");
   await press("Confirm meal");
   expect(screen.getByText("225 kcal")).toBeTruthy();
-  expect(screen.getByText("S$5.50")).toBeTruthy();
+  expect(screen.getByText("≈ S$10.50")).toBeTruthy();
+  expect(screen.getByText("S$5.50 paid · S$5.00 estimated")).toBeTruthy();
   expect(library.save).not.toHaveBeenCalled();
   expect(breakfast.foods[0]!.amount).toBe(50);
   await press("Repeat Breakfast");
@@ -280,4 +283,9 @@ test("primary button opens the meal camera without packaged foods or samples", a
   expect(screen.getByText("What’s on your plate?")).toBeTruthy();
   expect(screen.queryByText("Scan barcode")).toBeNull();
   expect(screen.queryByText("Try sample plate")).toBeNull();
+});
+test("settings displays the build version", async () => {
+  await setup();
+  await press("More");
+  expect(screen.getByText("Version " + config.expo.version)).toBeTruthy();
 });

@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { useState, useEffect } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -57,6 +58,13 @@ export function Startup() {
   if (diary && (loaded || fontError))
     return (
       <DiaryScreen
+        version={
+          (Constants.nativeAppVersion ??
+            Constants.expoConfig?.version ??
+            "dev") +
+          " · Build " +
+          (Constants.nativeBuildVersion ?? "local")
+        }
         login={login}
         vision={{ classify: recognise, pick: pickPlate }}
         camera={NativeCamera}

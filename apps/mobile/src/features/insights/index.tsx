@@ -122,7 +122,7 @@ export function WeekView({
           );
         })}
       </View>
-      <Text style={s.heading}>Cash spending</Text>
+      <Text style={s.heading}>Spending</Text>
       {currencies.map((c) => (
         <Text style={s.number} key={c}>
           {c} ·{" "}
@@ -130,7 +130,10 @@ export function WeekView({
             ? money(data.cash[c], c) +
               " total  /  " +
               money(data.cash[c] / data.logged, c) +
-              " per logged day"
+              " per logged day" +
+              (data.cash.estimated[c]
+                ? " · " + money(data.cash.estimated[c], c) + " estimated"
+                : "")
             : "—"}
         </Text>
       ))}

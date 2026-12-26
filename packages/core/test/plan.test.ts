@@ -33,7 +33,13 @@ test("money uses integer cents and separates missing, free and prepaid", () => {
     undefined,
     { kind: "prepaid" },
   ]);
-  assert.deepEqual(sum, { SGD: 800, MYR: 200, missing: 1, prepaid: 1 });
+  assert.deepEqual(sum, {
+    SGD: 800,
+    MYR: 200,
+    missing: 1,
+    prepaid: 1,
+    estimated: { SGD: 0, MYR: 0 },
+  });
   assert.equal(remaining(sum, "SGD", 500), -300);
   assert.equal(remaining(sum, "MYR", undefined), null);
 });

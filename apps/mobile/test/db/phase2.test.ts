@@ -154,3 +154,27 @@ test("barcode survives diary, saved order and archive round trip", () => {
   assert.equal(copy.diary.list(day)[0]!.items[0]!.barcode, "001234567890");
   assert.equal(library(copy.db).list()[0]!.foods[0]!.barcode, "001234567890");
 });
+test("estimated spending stays distinct across JSON and CSV exports", () => {
+  const a = open(),
+    b = open();
+  try {
+    a.diary.save({
+      id: "synthetic",
+      operation: "estimate",
+      day,
+      zone: "Asia/Singapore",
+      createdAt: "2026-12-25T00:00:00.000Z",
+      revision: 0,
+      foods: order.foods,
+      purchase: { kind: "estimated", cents: 425, currency: "SGD" },
+    });
+    const backup = dump(a.db);
+    restore(b.db, backup);
+    assert.equal(b.diary.list(day)[0]?.purchase?.kind, "estimated");
+    assert.match(csv(backup), /estimated_SGD_cents/);
+    assert.match(csv(backup), /2026-12-25,1,0,0,0,0,1,425,0/);
+  } finally {
+    a.sqlite.close();
+    b.sqlite.close();
+  }
+});

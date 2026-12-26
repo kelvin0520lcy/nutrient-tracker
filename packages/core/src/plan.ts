@@ -13,6 +13,7 @@ export const currencies = ["SGD", "MYR"] as const;
 export type Currency = (typeof currencies)[number];
 export type Purchase =
   | { kind: "paid"; currency: Currency; cents: number; date: string }
+  | { kind: "estimated"; currency: Currency; cents: number }
   | { kind: "prepaid" };
 export type Goals = {
   day: string;
@@ -45,10 +46,16 @@ export function price(p?: Purchase) {
     ? "Price unknown"
     : p.kind === "prepaid"
       ? "Prepaid"
-      : money(p.cents, p.currency);
+      : (p.kind === "estimated" ? "Est. " : "") + money(p.cents, p.currency);
 }
 export function spending(purchases: (Purchase | undefined)[]) {
-  const sum = { SGD: 0, MYR: 0, missing: 0, prepaid: 0 };
+  const sum = {
+    SGD: 0,
+    MYR: 0,
+    missing: 0,
+    prepaid: 0,
+    estimated: { SGD: 0, MYR: 0 },
+  };
   for (const p of purchases) {
     if (!p) {
       sum.missing++;
@@ -64,6 +71,7 @@ export function spending(purchases: (Purchase | undefined)[]) {
       !currencies.includes(p.currency)
     )
       throw Error("Invalid payment");
+    if (p.kind === "estimated") sum.estimated[p.currency] += p.cents;
     sum[p.currency] += p.cents;
   }
   return sum;

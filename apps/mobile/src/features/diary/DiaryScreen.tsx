@@ -53,6 +53,7 @@ export function DiaryScreen({
   login,
   vision,
   camera,
+  version,
   onReset,
 }: {
   diary: Diary;
@@ -61,6 +62,7 @@ export function DiaryScreen({
   login?: Login;
   vision?: Vision;
   camera?: Camera;
+  version: string;
   onReset: () => void;
 }) {
   const [today, setToday] = useState(() => localDay(new Date()));
@@ -237,10 +239,11 @@ export function DiaryScreen({
               login={login}
               orders={book.library.list()}
               manual={() => form(page.draft)}
-              apply={(foods, cost, edit) => {
+              apply={(foods, cost, edit, dish) => {
                 const draft = {
                   ...page.draft,
                   cost,
+                  dish,
                   inputs: foods.map((food) => ({
                     ...food,
                     amount: String(food.amount),
@@ -308,6 +311,7 @@ export function DiaryScreen({
         {page.kind === "More" && (
           <>
             <Text style={s.title}>Settings</Text>
+            <Text style={s.note}>Version {version}</Text>
             <Action
               title="Daily goals"
               onPress={() => navigate({ kind: "goals" })}

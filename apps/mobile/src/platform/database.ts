@@ -41,6 +41,8 @@ CREATE TABLE saved_orders (
  PRIMARY KEY (id,version));
 CREATE TABLE goals (day TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL);
 `,
+  `-- Version 3 guards older clients from the estimated purchase kind in details JSON.
+SELECT 1;`,
 ];
 
 // One keyed connection owns every statement. Never yield inside the transaction.

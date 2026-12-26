@@ -21,6 +21,11 @@ const values = z
 const purchase = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("prepaid") }),
   z.strictObject({
+    kind: z.literal("estimated"),
+    currency: z.enum(currencies),
+    cents,
+  }),
+  z.strictObject({
     kind: z.literal("paid"),
     currency: z.enum(currencies),
     date: day,
