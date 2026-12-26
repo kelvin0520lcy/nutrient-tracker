@@ -88,7 +88,11 @@ export function scanClient(
       const body = request.parse({ version: 1, id: uuid(), mode, image });
       const reply = await send(testing + "/functions/v1/scan", {
         method: "POST",
-        headers: { ...headers, Authorization: "Bearer " + token },
+        headers: {
+          ...headers,
+          "x-plate-details": "1",
+          Authorization: "Bearer " + token,
+        },
         signal,
         body: JSON.stringify(body),
       });

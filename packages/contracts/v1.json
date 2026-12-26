@@ -28,6 +28,8 @@
     "properties": {
       "version": { "type": "number", "const": 1 },
       "mode": { "type": "string", "const": "plate" },
+      "dish": { "type": "string", "minLength": 1, "maxLength": 90 },
+      "portion": { "type": "string", "minLength": 1, "maxLength": 140 },
       "items": {
         "minItems": 1,
         "maxItems": 8,
@@ -45,6 +47,18 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 90
+            },
+            "carbsPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
+            },
+            "fatPer100": {
+              "anyOf": [
+                { "type": "number", "minimum": 0, "maximum": 100 },
+                { "type": "null" }
+              ]
             },
             "kcalPer100": {
               "anyOf": [

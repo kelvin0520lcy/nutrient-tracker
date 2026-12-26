@@ -7,12 +7,16 @@ export const outputs = {
   plate: z.strictObject({
     version: z.literal(1),
     mode: z.literal("plate"),
+    dish: name.optional(),
+    portion: z.string().trim().min(1).max(140).optional(),
     items: z
       .array(
         z.strictObject({
           name,
           grams,
           preparation: name,
+          carbsPer100: z.number().min(0).max(100).nullable().optional(),
+          fatPer100: z.number().min(0).max(100).nullable().optional(),
           kcalPer100: z.number().min(0).max(950).nullable(),
           proteinPer100: z.number().min(0).max(100).nullable(),
           alternative: name.nullable(),

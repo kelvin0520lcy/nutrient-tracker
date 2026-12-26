@@ -15,6 +15,7 @@ test("ledger isolates users, reserves once, limits days, campaigns and months an
   for (const file of [
     "20261225113449_plate_access",
     "20261226010851_scan_ledger",
+    "20261226063905_pilot_daily_limit",
   ])
     await db.exec(
       await readFile(
@@ -63,7 +64,7 @@ test("ledger isolates users, reserves once, limits days, campaigns and months an
     ).rows[0].done;
   assert.equal(await settle(), true);
   assert.equal(await settle(), false);
-  for (let i = 1; i < 6; i++) assert.equal(await claim(user), "reserved");
+  for (let i = 1; i < 30; i++) assert.equal(await claim(user), "reserved");
   assert.equal(await claim(user), "daily");
   const campaign = randomUUID();
   assert.equal(await claim(user, randomUUID(), campaign), "campaign");

@@ -13,6 +13,7 @@ import { styles as s, Action, color, Field } from "../../ui/controls";
 import { estimate, menu } from "./estimate";
 import { SignIn } from "./SignIn";
 import {
+  regionalHint,
   suggestions,
   timedScan,
   type Camera,
@@ -26,6 +27,7 @@ export type Vision = {
   pick?: () => Promise<string | undefined>;
 };
 interface Props {
+  reveal?: () => void;
   camera?: Camera;
   vision?: Vision;
   login?: Login;
@@ -34,6 +36,7 @@ interface Props {
   apply: (foods: Food[], price: string, edit: boolean) => void;
 }
 export function MealCamera({
+  reveal,
   camera: Lens,
   vision,
   login,
@@ -45,6 +48,8 @@ export function MealCamera({
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [title, name] = useState("");
   const [foods, replace] = useState<Food[]>([]);
+  const [portion, setPortion] = useState("");
+  const [details, setDetails] = useState<string[]>([]);
   const [cost, price] = useState("");
   const [busy, lock] = useState("");
   const [message, notify] = useState("");
@@ -76,7 +81,15 @@ export function MealCamera({
       sub.remove();
     };
   }, []);
+  // Wait until the result replaces the focused search field on Android.
+  useEffect(() => {
+    if (!title || busy) return;
+    reveal?.();
+  }, [title, busy, reveal]);
   function select(dish: string) {
+    if (dish) setGuesses([]);
+    setPortion("");
+    setDetails([]);
     name(dish);
     remote(false);
     replace(estimate(dish, orders));
@@ -102,7 +115,37 @@ export function MealCamera({
         );
         replace(rows.map((r) => r.food));
         remote(true);
-        name("Your plate");
+        if (result.mode === "plate") {
+          name(
+            result.dish?.trim() ||
+              result.items
+                .map((i) => i.name)
+                .slice(0, 3)
+                .join(" · "),
+          );
+          const hint = regionalHint(
+            result.dish ?? "",
+            result.items.map((item) => item.name),
+          );
+          setPortion(
+            [hint ? "Possible local dish · " + hint : undefined, result.portion]
+              .filter(Boolean)
+              .join("\n"),
+          );
+          setDetails(
+            rows.map((r, i) => {
+              const item = result.items[i]!;
+              return [
+                item.preparation,
+                item.confidence + " confidence",
+                "origin" in r ? r.origin : "",
+                item.alternative ? "Possibly " + item.alternative : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
+            }),
+          );
+        }
         if (rows.some((r) => r.note.includes("low confidence")))
           notify("Check uncertain items before saving.");
         return;
@@ -130,12 +173,14 @@ export function MealCamera({
     try {
       const list = await vision.classify(image);
       if (op.signal.aborted) return;
-      setGuesses(list);
-      if (list[0] && list[0].score >= 0.25) {
+      setGuesses(list.filter((g) => estimate(g.name, orders).length > 0));
+      if (list[0] && list[0].score >= 0.4) {
         select(list[0].name);
         notify(reason);
       } else
-        notify((reason + " Choose a dish below or enter it manually.").trim());
+        notify(
+          (reason + " Unsure which dish this is. Try a name below.").trim(),
+        );
     } catch {
       if (!op.signal.aborted)
         notify(
@@ -262,7 +307,12 @@ export function MealCamera({
               {message}
             </Text>
           )}
-          {!!title && <Text style={s.heading}>{title}</Text>}
+          {!!title && (
+            <Text style={s.heading}>
+              {title.slice(0, 1).toUpperCase() + title.slice(1)}
+            </Text>
+          )}
+          {!!portion && <Text style={s.note}>{portion}</Text>}
           {!cloud && guesses.length > 0 && (
             <View style={s.row}>
               {guesses
@@ -281,6 +331,7 @@ export function MealCamera({
             <Portions
               key={title + String(cloud)}
               foods={foods}
+              details={details}
               cost={cost}
               price={price}
               apply={apply}
@@ -288,14 +339,14 @@ export function MealCamera({
             />
           ) : (
             <Text style={s.note}>
-              Try a well-lit photo with the whole meal inside the square, or
-              search for a dish below.
+              For a new photo, fit the whole meal inside the square.
             </Text>
           )}
           {!cloud && (
             <>
               <View style={s.row}>
                 <Field
+                  key={title}
                   title="Change dish"
                   value={query}
                   change={search}
@@ -337,12 +388,14 @@ export function MealCamera({
 }
 
 function Portions({
+  details,
   foods,
   apply,
   cloud,
   cost,
   price,
 }: {
+  details: string[];
   foods: Food[];
   apply: Props["apply"];
   cloud: boolean;
@@ -350,7 +403,11 @@ function Portions({
   price: (text: string) => void;
 }) {
   const initial = () =>
-    foods.map((f) => ({ food: f, grams: String(f.amount) }));
+    foods.map((f, i) => ({
+      food: f,
+      detail: details[i],
+      grams: String(f.amount),
+    }));
   const [rows, set] = useState(initial);
   const list = rows.map((r) => ({
     ...r.food,
@@ -380,6 +437,13 @@ function Portions({
         <Text style={[s.heading, { color: color.paper }]}>
           {display(t.energy.value)} kcal / {display(t.protein.value)} g protein
         </Text>
+        {!invalid && (
+          <Text style={[s.text, { color: color.paper }]}>
+            {t.carbs.known === list.length ? display(t.carbs.value) : "—"} g
+            carbs · {t.fat.known === list.length ? display(t.fat.value) : "—"} g
+            fat
+          </Text>
+        )}
         <Text style={[s.note, { color: color.paper }]}>
           {!complete ||
           t.energy.known !== list.length ||
@@ -399,9 +463,12 @@ function Portions({
       </Text>
       <View style={s.row}>
         {[
-          ["Half plate", 0.5],
-          ["Full plate", 1],
-          ["1½ plates", 1.5],
+          [foods.length === 1 ? "½ serving" : "Half plate", 0.5],
+          [foods.length === 1 ? "One serving" : "Full plate", 1],
+          [
+            foods.length === 1 ? "2 servings" : "1½ plates",
+            foods.length === 1 ? 2 : 1.5,
+          ],
         ].map(([title, factor]) => (
           <Action
             key={title}
@@ -420,13 +487,24 @@ function Portions({
           />
         ))}
       </View>
-      {rows.map(({ food, grams }, i) => {
+      {rows.map(({ food, grams, detail }, i) => {
+        const scaled =
+          !invalid && Object.keys(food.values).length
+            ? scale(list[i]!).scaled
+            : undefined;
         const label = shortName(food);
         const change = (v: string) =>
           set(rows.map((r, j) => (j === i ? { ...r, grams: v } : r)));
         return (
           <View key={i} style={s.rule}>
             <Text style={s.number}>{label}</Text>
+            {scaled && (
+              <Text style={s.label}>
+                {display(scaled.energy ?? null)} kcal ·{" "}
+                {display(scaled.protein ?? null)} g protein
+              </Text>
+            )}
+            {!!detail && <Text style={s.note}>{detail}</Text>}
             <View style={s.row}>
               <Field
                 numeric

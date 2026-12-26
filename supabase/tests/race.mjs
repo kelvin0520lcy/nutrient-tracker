@@ -19,6 +19,7 @@ try {
   for (const file of [
     "20261225113449_plate_access",
     "20261226010851_scan_ledger",
+    "20261226063905_pilot_daily_limit",
   ])
     await admin.query(
       await readFile(
@@ -45,7 +46,7 @@ try {
     (await Promise.all([claim(a, one, ticket), claim(b, one, ticket)])).sort(),
     ["duplicate", "reserved"],
   );
-  for (let n = 1; n < 5; n++) assert.equal(await claim(a, one), "reserved");
+  for (let n = 1; n < 29; n++) assert.equal(await claim(a, one), "reserved");
   assert.deepEqual((await Promise.all([claim(a, one), claim(b, one)])).sort(), [
     "daily",
     "reserved",

@@ -1,0 +1,63 @@
+appId: com.kelvinlee10.dailyplate.dev
+name: Catalogue recipe, price and weekly nutrition on an empty test diary
+---
+- launchApp
+- tapOn: "Saved"
+- tapOn: "Create saved meal"
+- scrollUntilVisible:
+    element: "Find a food"
+- tapOn: "Find a food"
+- tapOn: "Search 100 ingredients"
+- inputText: "rice white"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Rice, white, long-grain.*"
+- tapOn: "Rice, white, long-grain.*"
+- scrollUntilVisible:
+    element: "Price .*SGD.*"
+- tapOn: "Price .*SGD.*"
+- inputText: "2.50"
+- hideKeyboard
+- tapOn: "Review meal"
+- assertVisible: "130 kcal"
+- tapOn: "Name saved meal"
+- tapOn: "Recipe options"
+- tapOn: "Recipe"
+- tapOn: "Order name"
+- eraseText
+- inputText: "Rice batch"
+- hideKeyboard
+- tapOn: "Cooked batch .*g.*"
+- inputText: "100"
+- hideKeyboard
+- tapOn: "Portion .*g.*"
+- inputText: "50"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save to library"
+- tapOn: "Save to library"
+- tapOn: "Repeat Rice batch"
+- assertVisible: "65 kcal"
+- tapOn: "Confirm meal"
+- assertVisible: "65 kcal"
+- assertVisible: "S.2.50"
+- tapOn: "Edit goals.*"
+- tapOn: "SGD limit"
+- inputText: "12"
+- hideKeyboard
+- tapOn: "Energy .*kcal.*"
+- inputText: "2000"
+- hideKeyboard
+- tapOn: "Protein .*g.*"
+- inputText: "90"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save goals"
+- tapOn: "Save goals"
+- assertVisible: "S.9.50 left"
+- tapOn: "Week"
+- assertVisible: "1 of 7 days logged"
+- tapOn: "Protein"
+- tapOn: "More"
+- tapOn: "Backup & restore"
+- assertVisible: "Export JSON backup"

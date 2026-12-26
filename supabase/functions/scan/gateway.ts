@@ -106,7 +106,33 @@ export async function handle(
     stage = "response validation";
     const result = receipt.read();
     if (!result) return reject(422);
-    return Response.json(result, {
+    const payload =
+      result.mode === "plate" && req.headers.get("x-plate-details") !== "1"
+        ? {
+            version: result.version,
+            mode: result.mode,
+            items: result.items.map(
+              ({
+                name,
+                grams,
+                preparation,
+                kcalPer100,
+                proteinPer100,
+                alternative,
+                confidence,
+              }) => ({
+                name,
+                grams,
+                preparation,
+                kcalPer100,
+                proteinPer100,
+                alternative,
+                confidence,
+              }),
+            ),
+          }
+        : result;
+    return Response.json(payload, {
       headers: { "cache-control": "no-store" },
     });
   } catch {
