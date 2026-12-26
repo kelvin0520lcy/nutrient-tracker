@@ -1,13 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { Text, View, Image, AppState } from "react-native";
 import { example, type Mode, type Result } from "@diary/contracts";
-import type { Food } from "@diary/core";
+import { type Food } from "@diary/core";
 import { Action, styles as s, color } from "../../ui/controls";
-import type { Camera } from "./model";
-import { timedScan, type Scanner } from "./model";
+import { type Camera, timedScan, type Scanner, type Login } from "./model";
 import { SignIn } from "./SignIn";
 import { Transcribe } from "./Transcribe";
-import type { Login } from "./model";
 import { Correction } from "./Correction";
 
 export function PhotoScan({

@@ -1,9 +1,5 @@
-import { MealPhoto } from "../../ui/MealPhoto";
-import type { Meal } from "../diary/model";
-import { shortName } from "../catalogue/model";
-import { useState } from "react";
-import { Text, View, Pressable, ScrollView } from "react-native";
 import {
+  readDecimal,
   servings,
   price,
   totals,
@@ -12,7 +8,12 @@ import {
   type Order,
   type Food,
 } from "@diary/core";
-import type { Library } from "../../book";
+import { MealPhoto } from "../../ui/MealPhoto";
+import { type Meal } from "../diary/model";
+import { shortName } from "../catalogue/model";
+import { useState } from "react";
+import { Text, View, Pressable, ScrollView } from "react-native";
+import { type Library } from "../../book";
 import { Action, Field, color, styles as s } from "../../ui/controls";
 
 export function Saved({
@@ -33,22 +34,28 @@ export function Saved({
   const [query, setQuery] = useState("");
   const [remove, setRemove] = useState<string>();
   const [error, setError] = useState(false);
-  const list = library
-    .list()
-    .filter((o) =>
-      [o.title, o.stall, ...o.foods.map((f) => f.name)]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-    );
+  const [orders, setOrders] = useState(() => library.list());
+  const term = query.trim().toLowerCase();
+  function matches(
+    title: string | undefined,
+    stall: string | undefined,
+    items: Food[],
+  ) {
+    return [title, stall, ...items.flatMap((f) => [f.name, shortName(f)])]
+      .join(" ")
+      .toLowerCase()
+      .includes(term);
+  }
+  const photos = recent.filter((m) => matches(m.caption, m.stall, m.items));
+  const list = orders.filter((o) => matches(o.title, o.stall, o.foods));
   return (
     <>
       <Text style={s.title}>Usual orders</Text>
-      {!!recent.length && reuse && (
+      {!!photos.length && reuse && (
         <>
           <Text style={s.kicker}>Recent photos · tap to repeat</Text>
           <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
-            {recent.map((m) => (
+            {photos.map((m) => (
               <Pressable
                 key={m.id}
                 accessibilityRole="button"
@@ -82,7 +89,7 @@ export function Saved({
         />
       </View>
       <Action title="Create saved meal" onPress={create} />
-      {!list.length && (
+      {!list.length && !photos.length && (
         <Text style={s.note}>
           {query
             ? "No matches."
@@ -137,6 +144,10 @@ export function Saved({
                   onPress={() => {
                     try {
                       library.remove(o.id, o.version);
+                      setOrders((old) =>
+                        old.filter((item) => item.id !== o.id),
+                      );
+                      setError(false);
                       setRemove(undefined);
                     } catch {
                       setError(true);
@@ -186,8 +197,8 @@ export function SaveOrder({
       const order = {
         ...base,
         title: title.trim(),
-        yieldGrams: batch ? Number(yieldText) : undefined,
-        portion: batch ? Number(portion) : undefined,
+        yieldGrams: batch ? readDecimal(yieldText) : undefined,
+        portion: batch ? readDecimal(portion) : undefined,
       };
       servings(order);
       save(order);

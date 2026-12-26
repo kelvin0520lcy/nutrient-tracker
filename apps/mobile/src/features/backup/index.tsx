@@ -11,7 +11,7 @@ export function Files({
 }: {
   archive: Archive;
   done: () => void;
-  reset: () => void;
+  reset: (completed: boolean) => void;
   lock: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -54,9 +54,11 @@ export function Files({
             run(async () => {
               try {
                 await archive.reset();
-              } finally {
-                reset();
+              } catch {
+                reset(false);
+                return;
               }
+              reset(true);
             })
           }
         />
@@ -64,7 +66,10 @@ export function Files({
           kind="light"
           title="Keep diary"
           disabled={busy}
-          onPress={() => setClearing(false)}
+          onPress={() => {
+            setWord("");
+            setClearing(false);
+          }}
         />
       </>
     );

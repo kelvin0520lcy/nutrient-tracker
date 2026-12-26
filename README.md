@@ -12,6 +12,10 @@ Tap the **centre camera** to photograph a meal or choose an existing image. Andr
 
 See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
+## Android 0.9.0 · Build 10
+
+The [review guide](docs/phase-9.md) covers saved photo search, estimates, decimal entry, reset recovery and update testing. The launcher and header share one [editable logo](tools/brand.mjs). Run a full `npm ci` at the root to generate the icon assets. When install scripts are disabled or the logo changes, run `npm run postinstall` explicitly before checking or building. Regenerate native assets with Expo prebuild after an icon change.
+
 ## Android 0.8.0 · Build 9
 
 Open **More nutrients** on Home to compare logged totals with adult guidance or your own goals. The camera uses Singapore portion references for selected dishes. **Keep photo on device** stores a small image when you confirm. Open **Meals** and tap the photo to repeat without scanning. Photos stay in the encrypted diary, outside JSON and CSV. Restore removes them. Back up before upgrading to schema 5 and avoid downgrading. See the [Android review guide](docs/phase-8.md) for sources, limits and acceptance checks.

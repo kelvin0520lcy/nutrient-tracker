@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { View, Text, Pressable } from "react-native";
 import {
+  readDecimal,
   cents,
   keys,
   currencies,
@@ -10,8 +9,11 @@ import {
   type Nutrient,
   type Currency,
 } from "@diary/core";
+import { useState } from "react";
+import { View, Text, Pressable } from "react-native";
 import { Action, Field, styles as s, color } from "../../ui/controls";
-import type { Targets } from "../../book";
+import { type Targets } from "../../book";
+
 export function GoalEditor({
   initial,
   targets,
@@ -48,8 +50,9 @@ export function GoalEditor({
       for (const key of keys) {
         const text = values[key]?.trim();
         if (!text) continue;
-        if (!/^\d+([.,]\d+)?$/.test(text)) throw Error();
-        result.targets[key] = Number(text.replace(",", "."));
+        const n = readDecimal(text);
+        if (!(n > 0 && n <= 1e10)) throw Error();
+        result.targets[key] = n;
       }
       targets.set(result);
       done();

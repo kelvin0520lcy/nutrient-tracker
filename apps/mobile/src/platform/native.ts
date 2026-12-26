@@ -44,8 +44,11 @@ export async function openDiary(): Promise<Book> {
       library: library(db),
       goals: targets(db),
       archive: archive(db, async () => {
-        scanVault.write("");
-        db.closeSync();
+        try {
+          scanVault.write("");
+        } finally {
+          db.closeSync();
+        }
         SQLite.deleteDatabaseSync(name);
         await SecureStore.deleteItemAsync(slot);
       }),

@@ -1,7 +1,15 @@
-import { Pressable, Text, View } from "react-native";
+import logo from "../../assets/daily-plate.png";
+import { Image, Pressable, Text, View } from "react-native";
 import { styles as s, color } from "./controls";
 import { Icon } from "./art";
 export type Tab = "Diary" | "Saved" | "Add" | "Week" | "More";
+const tabNames = {
+  Diary: "Home",
+  Saved: "Meals",
+  Add: "Photograph meal",
+  Week: "Progress",
+  More: "Settings",
+};
 export function Navigation({
   active,
   select,
@@ -25,9 +33,10 @@ export function Navigation({
         return (
           <Pressable
             key={tab}
+            testID={"tab-" + tabNames[tab].toLowerCase().replaceAll(" ", "-")}
             accessibilityRole="button"
             accessibilityState={{ selected: active === tab }}
-            accessibilityLabel={add ? "Photograph meal" : tab}
+            accessibilityLabel={tabNames[tab]}
             style={{
               flex: 1,
               alignItems: "center",
@@ -60,14 +69,7 @@ export function Navigation({
                     fontWeight: active === tab ? "800" : "500",
                   }}
                 >
-                  {
-                    {
-                      Diary: "Home",
-                      Saved: "Meals",
-                      Week: "Progress",
-                      More: "Settings",
-                    }[tab]
-                  }
+                  {tabNames[tab]}
                 </Text>
               </>
             )}
@@ -125,19 +127,32 @@ export function Masthead() {
         },
       ]}
     >
-      <Text
-        style={{
-          fontFamily: "Fraunces",
-          letterSpacing: -1.5,
-          fontSize: 28,
-          color: color.green,
-        }}
-      >
-        Daily Plate<Text style={{ color: color.red }}>.</Text>
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+        <BrandMark />
+        <Text
+          style={{
+            fontFamily: "Fraunces",
+            letterSpacing: -1.5,
+            fontSize: 28,
+            color: color.green,
+          }}
+        >
+          Daily Plate<Text style={{ color: color.red }}>.</Text>
+        </Text>
+      </View>
       <Text style={[s.kicker, { color: color.red, fontSize: 14 }]}>
         Food diary
       </Text>
     </View>
+  );
+}
+
+export function BrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <Image
+      accessible={false}
+      source={logo}
+      style={{ width: size, height: size, borderRadius: size * 0.24 }}
+    />
   );
 }

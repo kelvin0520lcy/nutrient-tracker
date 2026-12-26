@@ -3,11 +3,11 @@
     "name": "Daily Plate",
     "slug": "daily-plate",
     "scheme": "dailyplate",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.kelvinlee10.dailyplate.dev",
-      "buildNumber": "9"
+      "buildNumber": "10"
     },
     "android": {
       "package": "com.kelvinlee10.dailyplate.dev",
@@ -18,7 +18,11 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 9
+      "versionCode": 10,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/foreground.png",
+        "backgroundColor": "#2046AA"
+      }
     },
     "plugins": [
       "expo-router",
@@ -51,6 +55,7 @@
           "configureAndroidBackup": false
         }
       ]
-    ]
+    ],
+    "icon": "./assets/daily-plate.png"
   }
 }

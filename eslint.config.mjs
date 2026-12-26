@@ -26,6 +26,7 @@ export default [
   {
     files: ["**/*.ts", "**/*.tsx"],
     rules: {
+      "no-duplicate-imports": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", ignoreRestSiblings: true },

@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { example } from "@diary/contracts";
-import { suggestions, timedScan } from "../src/features/capture/model";
+import {
+  suggestions,
+  timedScan,
+  regionalHint,
+} from "../src/features/capture/model";
+import { localPortion } from "../src/features/capture/localPortion";
+
 test("personal matches take priority and printed zero stays known", () => {
   const food = {
     name: "White rice",
@@ -95,7 +101,6 @@ test("generic rice, flavoured rice and fried chicken do not inherit unrelated pl
     assert.equal(food.values.fat, 25);
   }
 });
-import { regionalHint } from "../src/features/capture/model";
 test("regional suggestions require multiple clues and do not rename a dish automatically", () => {
   assert.equal(
     regionalHint("Curry noodle soup", ["rice noodles", "coconut curry broth"]),
@@ -146,7 +151,6 @@ test("extra nutrients keep milligrams and zero but reject impossible sugar and s
   );
 });
 
-import { localPortion } from "../src/features/capture/localPortion";
 test("local portions respect image evidence and preserve ingredient proportions", () => {
   const foods = [
     { name: "Rice", basis: 100, amount: 300, values: { energy: 100 } },

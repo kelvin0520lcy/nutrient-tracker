@@ -1,6 +1,6 @@
 import config from "../app.json";
 import { render, screen, fireEvent } from "@testing-library/react-native";
-import type { Book } from "../src/book";
+import { type Book } from "../src/book";
 import { DiaryScreen } from "../src/features/diary";
 import {
   preview,
@@ -8,6 +8,9 @@ import {
   type Meal,
   StaleMeal,
 } from "../src/features/diary/model";
+import { Summary } from "../src/features/diary/Summary";
+import { Files } from "../src/features/backup";
+import { Saved } from "../src/features/saved";
 
 const press = async (name: string) =>
   fireEvent.press(screen.getByRole("button", { name }));
@@ -170,7 +173,7 @@ test("goals, budget, weekly screen and manual prepaid entry", async () => {
       history: () => [],
     },
   });
-  await press("More");
+  await press("Settings");
   await press("Daily goals");
   await type("SGD limit", "12.30");
   await type("Protein (g)", "80");
@@ -187,7 +190,7 @@ test("goals, budget, weekly screen and manual prepaid entry", async () => {
   await press("Review meal");
   await press("Confirm meal");
   expect(screen.getByText("1 prepaid")).toBeTruthy();
-  await press("Week");
+  await press("Progress");
   expect(screen.getByText("1 of 7 days logged")).toBeTruthy();
   await press("Previous week");
   expect(screen.getByText("0 of 7 days logged")).toBeTruthy();
@@ -200,7 +203,7 @@ test("backup preview must be confirmed and reset needs an exact phrase", async (
     exportFile: jest.fn(async () => true),
   };
   await setup({ archive });
-  await press("More");
+  await press("Settings");
   await press("Backup & restore");
   await press("Export JSON backup");
   await press("Export CSV summary");
@@ -211,7 +214,7 @@ test("backup preview must be confirmed and reset needs an exact phrase", async (
   await press("Restore from JSON");
   await press("Replace diary");
   expect(apply).toHaveBeenCalledTimes(1);
-  await press("More");
+  await press("Settings");
   await press("Backup & restore");
   await press("Reset local data");
   await press("Erase this device");
@@ -223,7 +226,7 @@ test("backup preview must be confirmed and reset needs an exact phrase", async (
 test("making a recipe from catalogue food stays out of the diary", async () => {
   const library = { list: () => [], save: jest.fn(), remove: jest.fn() };
   const diary = await setup({ library });
-  await press("Saved");
+  await press("Meals");
   await press("Create saved meal");
   await press("Find a food");
   await type("Search 100 ingredients", "rice white");
@@ -286,10 +289,9 @@ test("primary button opens the meal camera without packaged foods or samples", a
 });
 test("settings displays the build version", async () => {
   await setup();
-  await press("More");
+  await press("Settings");
   expect(screen.getByText("Version " + config.expo.version)).toBeTruthy();
 });
-import { Summary } from "../src/features/diary/Summary";
 test("daily sodium is explained and unpinned nutrients are discoverable", async () => {
   await render(
     <Summary
@@ -307,4 +309,127 @@ test("daily sodium is explained and unpinned nutrients are discoverable", async 
   expect(screen.getByText(/418 mg below/)).toBeTruthy();
   await press("More nutrients");
   expect(screen.getByText(/19 g to go/)).toBeTruthy();
+});
+
+test("leaving the erase screen invalidates the confirmation", async () => {
+  const reset = jest.fn();
+  await setup({ archive: { reset, exportFile: jest.fn(), pick: jest.fn() } });
+  await press("Settings");
+  await press("Backup & restore");
+  await press("Reset local data");
+  await type("Type ERASE to confirm", "ERASE");
+  await press("Keep diary");
+  await press("Reset local data");
+  expect(
+    screen.getByRole("button", { name: "Erase this device" }),
+  ).toBeDisabled();
+  expect(reset).not.toHaveBeenCalled();
+});
+
+test("failed erasure is reported separately from success", async () => {
+  const reset = jest.fn();
+  await render(
+    <Files
+      archive={{
+        reset: async () => {
+          throw Error("unavailable");
+        },
+        pick: jest.fn(),
+        exportFile: jest.fn(),
+      }}
+      lock={jest.fn()}
+      reset={reset}
+      done={jest.fn()}
+    />,
+  );
+  await press("Reset local data");
+  await type("Type ERASE to confirm", "ERASE");
+  await press("Erase this device");
+  expect(reset).toHaveBeenCalledWith(false);
+});
+test("manual editing reads the saved ingredient list once and skips photos", async () => {
+  const list = jest.fn(() => []);
+  await setup({ library: { list, save: jest.fn(), remove: jest.fn() } });
+  list.mockClear();
+  await press("Add meal");
+  await type("Food 1 name", "Milk");
+  await type("Food 1 eaten grams", "50");
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(list).toHaveBeenCalledWith(false);
+});
+test("saved search filters recent photos by caption and ingredient", async () => {
+  const list = jest.fn(() => []);
+  const meal = {
+    id: "m",
+    caption: "Chicken rice",
+    revision: 1,
+    day: "2026-01-01",
+    zone: "UTC",
+    createdAt: "",
+    photo: "/9j/AAAA",
+    items: preview("2026-01-01", [
+      { name: "Cucumber", basis: 100, amount: 15, values: { energy: 10 } },
+    ]),
+  };
+  await render(
+    <Saved
+      recent={[meal]}
+      reuse={jest.fn()}
+      library={{ list, save: jest.fn(), remove: jest.fn() }}
+      create={jest.fn()}
+      edit={jest.fn()}
+      repeat={jest.fn()}
+    />,
+  );
+  await type("Find a saved meal", "coffee");
+  expect(screen.queryByText("Chicken rice")).toBeNull();
+  await type("Find a saved meal", "cucumber");
+  expect(screen.getByText("Chicken rice")).toBeTruthy();
+  expect(screen.queryByText("No matches.")).toBeNull();
+  expect(list).toHaveBeenCalledTimes(1);
+});
+test("personal search results do not also report no matches", async () => {
+  const library = {
+    list: () => [
+      {
+        id: "unique",
+        version: 1,
+        title: "Dish",
+        foods: [
+          {
+            name: "Custom bun",
+            amount: 60,
+            basis: 100,
+            values: { protein: 10 },
+          },
+        ],
+      },
+    ],
+    save: jest.fn(),
+    remove: jest.fn(),
+  };
+  await setup({ library });
+  await press("Add meal");
+  await press("Find a food");
+  await type("Search 100 ingredients", "Custom bun");
+  expect(screen.getByText("Custom bun")).toBeTruthy();
+  expect(screen.queryByText(/No match\./)).toBeNull();
+});
+test("recipe editor accepts decimal commas but rejects exponents", async () => {
+  const save = jest.fn();
+  await setup({ library: { list: () => [], save, remove: jest.fn() } });
+  await fill();
+  await press("Save as favourite");
+  await press("Recipe options");
+  await press("Recipe");
+  await type("Cooked batch (g)", "1e3");
+  await type("Portion (g)", "20");
+  await press("Save to library");
+  expect(save).not.toHaveBeenCalled();
+  await type("Cooked batch (g)", "80,5");
+  await type("Portion (g)", "40,25");
+  await press("Save to library");
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ yieldGrams: 80.5, portion: 40.25 }),
+  );
 });

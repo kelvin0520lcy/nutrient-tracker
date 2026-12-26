@@ -130,16 +130,6 @@ export function list(
         ...(JSON.parse(row.details) as Pick<Meal, "stall" | "purchase">),
         items: [],
       };
-      if (photos) {
-        const photo = db.getFirstSync<{ jpeg: string; caption: string | null }>(
-          "SELECT jpeg,caption FROM meal_photos WHERE meal=?",
-          id,
-        );
-        if (photo) {
-          meal.photo = photo.jpeg;
-          if (photo.caption) meal.caption = photo.caption;
-        }
-      }
       meals.set(id, meal);
     }
     const item: Snapshot = meal.items[position] ?? {
@@ -153,6 +143,23 @@ export function list(
     item.values[nutrient] = original;
     item.scaled[nutrient] = scaled;
     meal.items[position] = item;
+  }
+  if (photos && meals.size) {
+    const images = db.getAllSync<{
+      meal: string;
+      jpeg: string;
+      caption: string | null;
+    }>(
+      `SELECT p.meal,p.jpeg,p.caption FROM meal_photos p JOIN meals m ON m.id=p.meal WHERE m.day=? ${only ? "AND p.meal=?" : ""}`,
+      day,
+      ...(only ? [only] : []),
+    );
+    for (const row of images) {
+      const meal = meals.get(row.meal);
+      if (!meal) continue;
+      meal.photo = row.jpeg;
+      if (row.caption) meal.caption = row.caption;
+    }
   }
   return [...meals.values()];
 }
@@ -170,7 +177,7 @@ export function repository(db: Connection): Diary {
     });
   }
   return {
-    list: (day) => list(db, day),
+    list: (day, photos = true) => list(db, day, photos),
     recentPhotos: () =>
       db
         .getAllSync<{ id: string; day: string }>(

@@ -1,4 +1,5 @@
 import {
+  readDecimal,
   cents,
   estimatePrice,
   keys,
@@ -8,6 +9,7 @@ import {
   type Nutrient,
 } from "@diary/core";
 import { preview, type Meal, type Save } from "./model";
+
 export interface Input {
   barcode?: string;
   source?: Food["source"];
@@ -29,6 +31,7 @@ export type Draft = Omit<Save, "foods"> & {
   currency?: Currency;
   prepaid?: boolean;
   dish?: string;
+  originalNames?: string[];
 };
 export function startDraft(
   day: string,
@@ -42,6 +45,7 @@ export function startDraft(
     operation: uuid(),
     revision: edit?.revision ?? 0,
     day,
+    originalNames: source?.items.map((item) => item.name),
     zone: edit?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     createdAt: edit?.createdAt ?? new Date().toISOString(),
     photo: source?.photo,
@@ -71,33 +75,56 @@ export function startDraft(
   };
 }
 function decimal(text: string) {
-  const value = text.trim().replace(",", ".");
-  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(value))
-    throw Error("Use numbers for grams and nutrients.");
-  return Number(value);
+  const value = readDecimal(text);
+  if (Number.isNaN(value)) throw Error("Use numbers for grams and nutrients.");
+  return value;
 }
 function parse(input: Input): Food {
   const values: Values = {};
   for (const key of keys) {
     const text = input.values[key]?.trim();
-    if (text) values[key] = decimal(text);
+    if (text) {
+      const n = decimal(text);
+      if (n > 1e12) throw Error("Check the nutrient amount.");
+      values[key] = n;
+    }
   }
   if (!input.amount.trim() || !input.basis.trim())
     throw Error("Enter both gram amounts.");
+  const basis = decimal(input.basis),
+    amount = decimal(input.amount);
+  if (!(basis > 0 && amount > 0 && basis <= 1e10 && amount <= 1e10))
+    throw Error("Check both gram amounts.");
   return {
     barcode: input.barcode,
     source: input.source,
     batch: input.batch,
     name: input.name,
-    basis: decimal(input.basis),
-    amount: decimal(input.amount),
+    basis,
+    amount,
     values,
   };
 }
-export function review(
-  { inputs, cost, currency, prepaid, dish, ...metadata }: Draft,
-  today: string,
-) {
+export function projectedPrice(draft: Draft) {
+  const { purchase, inputs, currency, dish, originalNames } = draft;
+  const unchanged =
+    originalNames?.length === inputs.length &&
+    inputs.every((v, i) => v.name.trim() === originalNames[i]);
+  if (
+    unchanged &&
+    purchase?.kind === "estimated" &&
+    purchase.currency === currency
+  )
+    return purchase;
+  return estimatePrice([dish ?? "", ...inputs.map((f) => f.name)], currency);
+}
+
+export function review(draft: Draft, today: string) {
+  const { inputs, cost, currency, prepaid, dish, originalNames, ...metadata } =
+    draft;
+  if ((metadata.stall?.trim().length ?? 0) > 100)
+    throw Error("Keep the stall name within 100 characters.");
+  if (inputs.length > 100) throw Error("Use at most 100 foods per meal.");
   const foods = inputs.map((input, i) => {
     try {
       return parse(input);
@@ -122,14 +149,20 @@ export function review(
               ? old.date
               : metadata.day,
         }
-      : old?.kind === "estimated" && old.currency === currency
-        ? old
-        : estimatePrice([dish ?? "", ...foods.map((f) => f.name)], currency);
+      : projectedPrice(draft);
   return {
     command: {
       ...metadata,
       caption: metadata.photo
-        ? (dish || metadata.caption)?.trim().slice(0, 100)
+        ? (
+            dish ||
+            (originalNames?.length === inputs.length &&
+            originalNames.every((n, i) => inputs[i]?.name.trim() === n)
+              ? metadata.caption
+              : undefined)
+          )
+            ?.trim()
+            .slice(0, 100)
         : undefined,
       foods,
       purchase,

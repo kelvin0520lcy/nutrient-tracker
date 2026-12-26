@@ -24,7 +24,7 @@ export function WeekView({
   open: (day: string) => void;
 }) {
   const [anchor, setAnchor] = useState(date);
-  const data = week(anchor, (d) => diary.list(d));
+  const data = week(anchor, (d) => diary.list(d, false));
   const first = data.days[0]!.day,
     last = data.days[6]!.day;
   const peak = Math.max(1, ...data.days.map((d) => d.values.energy.value ?? 0));

@@ -81,3 +81,27 @@ test("unknown amounts are estimates, never a paid bill, free and prepaid still w
     { kind: "estimated", currency: "MYR", cents: 850 },
   );
 });
+test("blank prices are recalculated when the food changes, while unchanged orders retain their estimate", () => {
+  const draft = make();
+  draft.inputs[0]!.name = "Chicken rice";
+  const meal = review(draft, day);
+  const edit = startDraft(day, () => "id", {
+    ...meal.command,
+    items: meal.items,
+  });
+  edit.inputs[0]!.name = "Mini Snickers";
+  assert.deepEqual(review(edit, day).command.purchase, {
+    kind: "estimated",
+    currency: "SGD",
+    cents: 100,
+  });
+});
+test("the editor catches impossible storage ranges before confirmation", () => {
+  const draft = make();
+  draft.inputs[0]!.amount = "10000000001";
+  assert.throws(() => review(draft, day), /gram/i);
+  assert.throws(
+    () => review({ ...make(), stall: "a".repeat(101) }, day),
+    /stall/i,
+  );
+});

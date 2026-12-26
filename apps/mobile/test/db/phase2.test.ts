@@ -211,3 +211,13 @@ test("captions stay with local thumbnails across edits and out of JSON", () => {
   assert.equal(diary.recentPhotos?.()[0]?.caption, caption);
   assert.ok(!JSON.stringify(dump(db)).includes(caption));
 });
+test("weekly reads and ingredient lookup can omit private thumbnails", () => {
+  const { db, diary } = open(),
+    photo = "/9j/AAAA";
+  diary.save({ ...command, photo, caption: "Oats" });
+  const lib = library(db);
+  lib.save({ ...order, photo });
+  assert.equal(diary.list(day, false)[0]?.photo, undefined);
+  assert.equal(lib.list(false)[0]?.photo, undefined);
+  assert.equal(lib.list()[0]?.photo, photo);
+});

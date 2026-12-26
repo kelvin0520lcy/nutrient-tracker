@@ -27,7 +27,7 @@ export interface Save extends Metadata {
 }
 export interface Diary {
   recentPhotos?(): Meal[];
-  list(day: string): Meal[];
+  list(day: string, includePhotos?: boolean): Meal[];
   save(command: Save): void;
   remove(operation: string, id: string, revision: number): void;
 }

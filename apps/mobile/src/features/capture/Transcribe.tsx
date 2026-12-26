@@ -1,21 +1,21 @@
+import { readDecimal, type Food } from "@diary/core";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import type { Food } from "@diary/core";
 import { Field, Action, styles as s } from "../../ui/controls";
+
 export function Transcribe({ accept }: { accept: (foods: Food[]) => void }) {
   const [name, setName] = useState(""),
     [basis, setBasis] = useState("100"),
     [amount, setAmount] = useState(""),
     [energy, setEnergy] = useState(""),
     [protein, setProtein] = useState("");
-  const number = (v: string) =>
-    /^\d+(?:[.,]\d+)?$/.test(v) ? Number(v.replace(",", ".")) : NaN;
   const valid =
     name.trim() &&
-    number(basis) > 0 &&
-    number(amount) > 0 &&
-    (!energy || number(energy) >= 0) &&
-    (!protein || number(protein) >= 0);
+    name.trim().length <= 100 &&
+    readDecimal(basis) > 0 &&
+    readDecimal(amount) > 0 &&
+    (!energy || readDecimal(energy) >= 0) &&
+    (!protein || readDecimal(protein) >= 0);
   return (
     <View style={s.card}>
       <Text style={s.heading}>Read it yourself</Text>
@@ -50,11 +50,11 @@ export function Transcribe({ accept }: { accept: (foods: Food[]) => void }) {
           accept([
             {
               name: name.trim(),
-              basis: number(basis),
-              amount: number(amount),
+              basis: readDecimal(basis),
+              amount: readDecimal(amount),
               values: {
-                ...(energy ? { energy: number(energy) } : {}),
-                ...(protein ? { protein: number(protein) } : {}),
+                ...(energy ? { energy: readDecimal(energy) } : {}),
+                ...(protein ? { protein: readDecimal(protein) } : {}),
               },
             },
           ])
