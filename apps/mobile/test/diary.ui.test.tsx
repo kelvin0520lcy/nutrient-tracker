@@ -289,3 +289,22 @@ test("settings displays the build version", async () => {
   await press("More");
   expect(screen.getByText("Version " + config.expo.version)).toBeTruthy();
 });
+import { Summary } from "../src/features/diary/Summary";
+test("daily sodium is explained and unpinned nutrients are discoverable", async () => {
+  await render(
+    <Summary
+      items={preview("2026-01-01", [
+        {
+          name: "Soup",
+          amount: 100,
+          basis: 100,
+          values: { sodium: 1582, fibre: 6 },
+        },
+      ])}
+      goals={{ day: "2026-01-01", targets: {}, limits: {}, pins: ["sodium"] }}
+    />,
+  );
+  expect(screen.getByText(/418 mg below/)).toBeTruthy();
+  await press("More nutrients");
+  expect(screen.getByText(/19 g to go/)).toBeTruthy();
+});

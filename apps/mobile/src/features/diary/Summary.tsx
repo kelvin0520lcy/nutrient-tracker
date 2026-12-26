@@ -2,6 +2,7 @@ import { useState } from "react";
 import { shortName } from "../catalogue/model";
 import { Pressable, Text, View } from "react-native";
 import {
+  guide,
   dinner,
   totals,
   keys,
@@ -35,7 +36,7 @@ export function Summary({
     (k, i) =>
       i < 2 ||
       (goals
-        ? goals.pins.includes(k)
+        ? goals.pins.includes(k) || expanded
         : (i === 2 &&
             values[k].known > 0 &&
             values[k].known < values[k].count) ||
@@ -68,6 +69,11 @@ export function Summary({
                 >
                   {display(value) + " " + nutrients[k].unit}
                 </Text>
+                {goals && value !== null && target === undefined && (
+                  <Text style={s.note}>
+                    {guide(k, value, known === count, goals.targets)}
+                  </Text>
+                )}
                 {target !== undefined && (
                   <>
                     <View
@@ -126,13 +132,26 @@ export function Summary({
           {shown.slice(2).map((k) => {
             const { value, known, count } = values[k];
             return (
-              <View key={k} style={{ flexGrow: 1 }}>
+              <View key={k} style={{ flexGrow: 1, flexBasis: "100%" }}>
                 <Text style={s.label}>{nutrients[k].label}</Text>
                 <Text style={s.number}>
                   {display(value) + " " + nutrients[k].unit}
                 </Text>
-                {goals?.targets[k] !== undefined && (
-                  <Text style={s.note}>Goal {goals.targets[k]}</Text>
+                {goals && value !== null && (
+                  <Text
+                    style={[
+                      s.note,
+                      {
+                        color:
+                          k === "sodium" &&
+                          value >= (goals.targets.sodium ?? 2000)
+                            ? color.red
+                            : color.ink,
+                      },
+                    ]}
+                  >
+                    {guide(k, value, known === count, goals.targets)}
+                  </Text>
                 )}
                 {known < count && (
                   <Text style={s.note}>
@@ -143,6 +162,22 @@ export function Summary({
             );
           })}
         </View>
+      )}
+      {goals && !!items.length && (
+        <>
+          <Action
+            title={expanded ? "Hide nutrients" : "More nutrients"}
+            kind="light"
+            onPress={() => toggle(!expanded)}
+          />
+          {expanded && (
+            <Text style={s.note}>
+              Daily adult guides from HealthHub Singapore and WHO. Limits are
+              ceilings. A dash means no data. Your goals take priority. Set
+              personal targets in Edit goals.
+            </Text>
+          )}
+        </>
       )}
     </View>
   );
