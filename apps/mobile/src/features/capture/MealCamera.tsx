@@ -39,7 +39,7 @@ interface Props {
   vision?: Vision;
   login?: Login;
   orders: Order[];
-  manual: () => void;
+  manual: (photo?: string) => void;
   apply: (
     foods: Food[],
     price: string,
@@ -290,7 +290,7 @@ export function MealCamera({
           />
         )}
         {!!message && <Text style={s.note}>{message}</Text>}
-        <Action title="Enter manually" kind="light" onPress={manual} />
+        <Action title="Enter manually" kind="light" onPress={() => manual()} />
       </>
     );
   return (
@@ -397,7 +397,7 @@ export function MealCamera({
                 ))}
             </View>
           )}
-          {thumbnail && foods.length > 0 && (
+          {thumbnail && (
             <>
               {thumb === null ? (
                 <Text style={s.note}>Preparing photo…</Text>
@@ -478,7 +478,12 @@ export function MealCamera({
               )}
             </>
           )}
-          <Action title="Enter manually" kind="light" onPress={manual} />
+          <Action
+            title="Enter manually"
+            kind="light"
+            disabled={!!thumbnail && thumb === null}
+            onPress={() => manual(keep && thumb ? thumb : undefined)}
+          />
         </>
       )}
     </>

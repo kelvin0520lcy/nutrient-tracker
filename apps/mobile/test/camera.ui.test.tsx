@@ -419,3 +419,22 @@ test("only the thumbnail reaches a confirmed meal", async () => {
   await press("Confirm meal");
   expect(apply.mock.calls[0][4]).toBe("/9j/AAAA");
 });
+test("manual fallback after a missed recognition keeps the photo unless declined", async () => {
+  const manual = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{ thumbnail: async () => "/9j/AAAA", classify: async () => [] }}
+      orders={[]}
+      apply={jest.fn()}
+      manual={manual}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Keep photo on device ✓");
+  await press("Enter manually");
+  expect(manual).toHaveBeenCalledWith("/9j/AAAA");
+  await press("Keep photo on device ✓");
+  await press("Enter manually");
+  expect(manual).toHaveBeenLastCalledWith(undefined);
+});

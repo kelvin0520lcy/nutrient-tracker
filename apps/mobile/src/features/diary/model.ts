@@ -8,6 +8,7 @@ import {
 
 interface Metadata {
   photo?: string;
+  caption?: string;
   purchase?: Purchase;
   stall?: string;
 

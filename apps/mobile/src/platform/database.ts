@@ -45,6 +45,7 @@ CREATE TABLE goals (day TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL);
 SELECT 1;`,
   `CREATE TABLE meal_photos(meal TEXT PRIMARY KEY REFERENCES meals(id) ON DELETE CASCADE, jpeg TEXT NOT NULL);
 CREATE TABLE order_photos(id TEXT PRIMARY KEY, version INTEGER NOT NULL, jpeg TEXT NOT NULL, FOREIGN KEY(id,version) REFERENCES saved_orders(id,version) ON DELETE CASCADE);`,
+  `ALTER TABLE meal_photos ADD COLUMN caption TEXT;`,
 ];
 
 // One keyed connection owns every statement. Never yield inside the transaction.
@@ -130,11 +131,14 @@ export function list(
         items: [],
       };
       if (photos) {
-        const photo = db.getFirstSync<{ jpeg: string }>(
-          "SELECT jpeg FROM meal_photos WHERE meal=?",
+        const photo = db.getFirstSync<{ jpeg: string; caption: string | null }>(
+          "SELECT jpeg,caption FROM meal_photos WHERE meal=?",
           id,
         );
-        if (photo) meal.photo = photo.jpeg;
+        if (photo) {
+          meal.photo = photo.jpeg;
+          if (photo.caption) meal.caption = photo.caption;
+        }
       }
       meals.set(id, meal);
     }
@@ -186,6 +190,7 @@ export function repository(db: Connection): Diary {
       purchase,
       stall,
       photo,
+      caption,
     }) {
       once(operation, () => {
         const items = preview(day, foods);
@@ -223,7 +228,12 @@ export function repository(db: Connection): Diary {
         db.runSync("DELETE FROM meal_photos WHERE meal=?", id);
         if (photo) {
           checkPhoto(photo);
-          db.runSync("INSERT INTO meal_photos VALUES (?,?)", id, photo);
+          db.runSync(
+            "INSERT INTO meal_photos(meal,jpeg,caption) VALUES (?,?,?)",
+            id,
+            photo,
+            caption?.trim().slice(0, 100) ?? "",
+          );
         }
       });
     },

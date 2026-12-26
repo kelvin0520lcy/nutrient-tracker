@@ -203,3 +203,11 @@ test("local thumbnails survive repeats, never enter exports and disappear with t
   restore(db, dump(db));
   assert.equal(lib.list()[0]?.photo, undefined);
 });
+test("captions stay with local thumbnails across edits and out of JSON", () => {
+  const { diary, db } = open(),
+    photo = "/9j/AAAB",
+    caption = "Steamed chicken rice";
+  diary.save({ ...command, photo, caption });
+  assert.equal(diary.recentPhotos?.()[0]?.caption, caption);
+  assert.ok(!JSON.stringify(dump(db)).includes(caption));
+});

@@ -98,9 +98,13 @@ export function Summary({
                       Goal {display(target)} {nutrients[k].unit}
                       {known === count && value !== null
                         ? " · " +
-                          display(Math.abs(target - value)) +
-                          " " +
-                          (target >= value ? "left" : "over")
+                          (k === "protein" && value >= target
+                            ? "goal met"
+                            : display(Math.abs(target - value)) +
+                              " " +
+                              nutrients[k].unit +
+                              " " +
+                              (target >= value ? "left" : "over"))
                         : ""}
                     </Text>
                   </>
@@ -455,7 +459,7 @@ export function DayView({
         </View>
       )}
       {meals.map((m) => {
-        const names = m.items.map(shortName).join(", ");
+        const names = m.caption || m.items.map(shortName).join(", ");
         const n = totals(m.items);
         return (
           <Pressable

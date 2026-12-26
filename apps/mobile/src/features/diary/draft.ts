@@ -45,6 +45,7 @@ export function startDraft(
     zone: edit?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     createdAt: edit?.createdAt ?? new Date().toISOString(),
     photo: source?.photo,
+    caption: source?.caption,
     stall: source?.stall,
     purchase: source?.purchase,
     cost:
@@ -127,6 +128,9 @@ export function review(
   return {
     command: {
       ...metadata,
+      caption: metadata.photo
+        ? (dish || metadata.caption)?.trim().slice(0, 100)
+        : undefined,
       foods,
       purchase,
       stall: metadata.stall?.trim() || undefined,

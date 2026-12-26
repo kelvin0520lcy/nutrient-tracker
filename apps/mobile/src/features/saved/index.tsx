@@ -53,14 +53,15 @@ export function Saved({
                 key={m.id}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  "Repeat photo " + m.items.map(shortName).join(", ")
+                  "Repeat photo " +
+                  (m.caption || m.items.map(shortName).join(", "))
                 }
                 style={{ width: 108, gap: 4 }}
                 onPress={() => reuse(m)}
               >
                 <MealPhoto photo={m.photo} size={108} />
                 <Text numberOfLines={2} style={s.label}>
-                  {m.stall || m.items.map(shortName).join(", ")}
+                  {m.caption || m.stall || m.items.map(shortName).join(", ")}
                 </Text>
                 <Text style={s.note}>{m.day}</Text>
               </Pressable>

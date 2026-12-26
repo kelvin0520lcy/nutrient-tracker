@@ -171,6 +171,7 @@ export function DiaryScreen({
       uuid,
       {
         ...o,
+        caption: o.photo ? o.title : undefined,
         id: o.id,
         revision: 0,
         day,
@@ -191,7 +192,10 @@ export function DiaryScreen({
       id: old?.id ?? uuid(),
       version: (old?.version ?? 0) + 1,
       photo: meal.photo,
-      title: old?.title ?? items.map(shortName).join(" + ").slice(0, 100),
+      title:
+        old?.title ??
+        meal.caption ??
+        items.map(shortName).join(" + ").slice(0, 100),
       stall,
       purchase,
       foods: recipe && !creating ? old.foods : foods,
@@ -240,7 +244,7 @@ export function DiaryScreen({
               vision={vision}
               login={login}
               orders={book.library.list()}
-              manual={() => form(page.draft)}
+              manual={(photo) => form({ ...page.draft, photo })}
               apply={(foods, cost, edit, dish, photo) => {
                 const draft = {
                   ...page.draft,
