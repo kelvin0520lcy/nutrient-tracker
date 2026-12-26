@@ -57,6 +57,7 @@ function ItemEditor({
             personal={personal}
             choose={(food) =>
               update({
+                barcode: food.barcode ?? input.barcode,
                 name: food.name,
                 basis: String(food.basis),
                 amount: String(food.amount),
@@ -68,6 +69,16 @@ function ItemEditor({
             }
           />
 
+          {input.barcode && (
+            <View style={s.row}>
+              <Text style={s.kicker}>{input.barcode}</Text>
+              <Action
+                kind="light"
+                title="Unlink code"
+                onPress={() => update({ ...input, barcode: undefined })}
+              />
+            </View>
+          )}
           {input.source && (
             <Text style={s.note}>
               USDA · {input.source.id} · {input.source.revision}
@@ -112,7 +123,11 @@ function ItemEditor({
                 value={input.values[key] ?? ""}
                 placeholder="—"
                 change={(text) =>
-                  update({ ...input, values: { ...input.values, [key]: text } })
+                  update({
+                    ...input,
+                    source: undefined,
+                    values: { ...input.values, [key]: text },
+                  })
                 }
               />
             ))}

@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { View, Text } from "react-native";
+import type { Result } from "@diary/contracts";
+import type { Food } from "@diary/core";
+import { Action, Field, styles as s } from "../../ui/controls";
+import { suggestions } from "./model";
+export function Correction({
+  result,
+  personal,
+  accept,
+}: {
+  result: Result;
+  personal: Food[];
+  accept: (foods: Food[]) => void;
+}) {
+  const original = () =>
+    suggestions(result, personal).map((row) => ({
+      ...row,
+      grams: String(row.food.amount),
+    }));
+  const [rows, set] = useState(original);
+  const valid = (v: string) =>
+    /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 && Number(v) <= 10000;
+  return (
+    <>
+      <Text style={s.heading}>Check the portions</Text>
+      <Text style={s.note}>
+        Estimates can be wrong. Change the food or nutrient values in the editor
+        before confirming.
+      </Text>
+      {rows.map(({ food, note, grams }, i) => {
+        const change = (value: string) =>
+          set(rows.map((r, j) => (i === j ? { ...r, grams: value } : r)));
+        return (
+          <View key={i} style={s.card}>
+            <Text style={s.kicker}>{note}</Text>
+            <Text style={s.heading}>{food.name}</Text>
+            <Text style={s.note}>
+              {Object.keys(food.values).length
+                ? (food.values.energy ?? "—") +
+                  " kcal · " +
+                  (food.values.protein ?? "—") +
+                  " g protein per " +
+                  food.basis +
+                  " g"
+                : "No match · add nutrients in the editor"}
+            </Text>
+            <View style={s.row}>
+              <Field
+                numeric
+                title="Eaten (g)"
+                label={"Portion " + (i + 1) + " grams"}
+                value={grams}
+                change={change}
+              />
+              <Action
+                kind="light"
+                title="Half"
+                label={"Half portion " + (i + 1)}
+                disabled={!valid(grams)}
+                onPress={() => change(String(Number(grams) / 2))}
+              />
+              {rows.length > 1 && (
+                <Action
+                  kind="light"
+                  title="Remove"
+                  onPress={() => set(rows.filter((_, j) => i !== j))}
+                />
+              )}
+            </View>
+          </View>
+        );
+      })}
+      <Action
+        title="Undo changes"
+        kind="light"
+        onPress={() => set(original())}
+      />
+      <Action
+        title="Use suggestions"
+        disabled={rows.some((r) => !valid(r.grams))}
+        onPress={() =>
+          accept(rows.map((r) => ({ ...r.food, amount: Number(r.grams) })))
+        }
+      />
+    </>
+  );
+}

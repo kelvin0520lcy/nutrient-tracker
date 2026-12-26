@@ -3,3 +3,6 @@ project_id = "daily-plate-testing"
 # Require a platform JWT even for the read-only probe.
 [functions.plate-health]
 verify_jwt = true
+
+[functions.scan]
+verify_jwt = true

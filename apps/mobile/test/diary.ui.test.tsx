@@ -240,3 +240,51 @@ test("making a recipe from catalogue food stays out of the diary", async () => {
   );
   expect(diary.save).not.toHaveBeenCalled();
 });
+test("typed UPC matches a saved EAN, remains editable and needs confirmation", async () => {
+  const diary = await setup({
+    library: {
+      list: () => [
+        {
+          id: "a",
+          version: 1,
+          title: "Oats",
+          foods: [
+            {
+              barcode: "0001234567890",
+              name: "Oats",
+              amount: 50,
+              basis: 100,
+              values: { energy: 200 },
+            },
+          ],
+        },
+      ],
+      save: jest.fn(),
+      remove: jest.fn(),
+    },
+  });
+  await press("Add meal");
+  await press("Scan food");
+  await type("Barcode", "001234567890");
+  await press("Use Oats");
+  expect(screen.getByLabelText("Food 1 name").props.value).toBe("Oats");
+  await press("Review meal");
+  expect(screen.getByText("100 kcal")).toBeTruthy();
+  expect(diary.save).not.toHaveBeenCalled();
+});
+test("sample correction halves only rice, undo restores, cancel never writes", async () => {
+  const diary = await setup();
+  await press("Add meal");
+  await press("Scan food");
+  await press("Try sample plate");
+  await press("Half portion 1");
+  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("90");
+  expect(screen.getByLabelText("Portion 2 grams").props.value).toBe("100");
+  await press("Undo changes");
+  expect(screen.getByLabelText("Portion 1 grams").props.value).toBe("180");
+  await press("Use suggestions");
+  await press("Review meal");
+  expect(screen.getByText("Review meal")).toBeTruthy();
+  await press("Cancel");
+  expect(diary.save).not.toHaveBeenCalled();
+});

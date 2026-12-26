@@ -1,7 +1,7 @@
 {
   "name": "nutrition-tracker",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,7 +13,7 @@
     "start": "npm start -w @diary/mobile",
     "android": "npm run android -w @diary/mobile",
     "ios": "npm run ios -w @diary/mobile",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run eval:dry",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:contracts && npm test && npm run eval:dry",
     "format:check": "prettier --check .",
     "lint": "eslint . && node tools/boundaries.mjs",
     "typecheck": "tsc -p apps/mobile --noEmit && tsc -p packages/core --noEmit",
@@ -24,7 +24,8 @@
     "test:device": "maestro test .maestro/diary.yaml",
     "test:cipher": "sh tools/test-cipher.sh",
     "eval:dry": "node eval/dry.mjs",
-    "test:gateway": "node --test supabase/tests/*.test.mjs"
+    "test:gateway": "node --test supabase/tests/*.test.mjs",
+    "check:contracts": "node tools/contracts.mjs && node --test packages/contracts/test/*.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
@@ -37,6 +38,8 @@
     "eslint-plugin-react-hooks": "7",
     "jest": "30",
     "jest-expo": "58",
+    "jpeg-js": "0.4.4",
+    "pg": "8.23.1",
     "prettier": "3",
     "react": "19.3.0",
     "test-renderer": "^1.0.0",

@@ -1,12 +1,14 @@
 # Nutrition and food spending tracker
 
-**Daily Plate · Phase 2 · Offline diary for a private NUS pilot**
+**Daily Plate · Phase 3 · Offline diary for a private NUS pilot**
 
 Before dinner, the app should answer two questions. How much energy and protein have I logged today? Which of my usual meals fit the money and energy I have left?
 
 Use **+** for manual portions or search the offline catalogue. Select **Saved** to create a favourite, save a private label or scale a recipe by cooked yield. Tap a usual order and confirm to log it. Editing a portion in your diary leaves the original saved version intact.
 
 **Edit goals** sets dated nutrition goals, pinned nutrients and independent SGD and MYR limits. **Week** summarises logged days and missing values. **More → Backup & restore** exports private JSON backups or CSV summaries. Save files in a trusted folder. Exports are unencrypted. A confirmed restore replaces local data. Reset also destroys the device key.
+
+**+ → Scan food** opens the barcode reader, camera and sample corrections. Store a barcode by saving the labelled food as a favourite. With online scans off, the cropped preview supports manual transcription. Samples use fixed data. See the [Phase 3 review](docs/phase-3.md) for the test walkthrough and [scan architecture](docs/decisions/capture.md) for feature switches and permissions.
 
 See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
@@ -30,7 +32,9 @@ Run commands at the workspace root. The first native run generates the platform 
 cd apps/mobile
 npx expo prebuild --no-install --platform android
 cd android
-./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4
+./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a \
+  -Pandroid.enableMinifyInReleaseBuilds=false \
+  -Pandroid.enableShrinkResourcesInReleaseBuilds=false --max-workers=3
 adb install -r app/build/outputs/apk/release/app-release.apk
 cd ../../..
 npm run test:device

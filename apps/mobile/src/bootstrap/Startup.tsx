@@ -4,12 +4,23 @@ import { randomUUID } from "expo-crypto";
 import { useFonts } from "expo-font";
 import { Fraunces_800ExtraBold } from "@expo-google-fonts/fraunces/800ExtraBold";
 import { BarlowCondensed_700Bold } from "@expo-google-fonts/barlow-condensed/700Bold";
+import { scanClient } from "../platform/scanClient";
+import { discardPhotos } from "../platform/photo";
+import { NativeCamera } from "../platform/NativeCamera";
 import { openDiary } from "../platform/native";
 import { DiaryScreen } from "../features/diary";
 import { Action, styles } from "../ui/controls";
 
+const login = scanClient(process.env.EXPO_PUBLIC_PLATE_TEST_KEY, randomUUID);
 let opening: ReturnType<typeof openDiary> | undefined;
 function connect() {
+  if (!opening) {
+    try {
+      discardPhotos();
+    } catch {
+      /* cache cleanup must not block offline access */
+    }
+  }
   return (opening ??= openDiary().catch((error) => {
     opening = undefined;
     throw error;
@@ -40,6 +51,8 @@ export function Startup() {
   if (diary && (loaded || fontError))
     return (
       <DiaryScreen
+        login={login}
+        camera={NativeCamera}
         diary={diary.diary}
         book={diary}
         uuid={randomUUID}

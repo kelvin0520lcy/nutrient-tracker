@@ -227,7 +227,11 @@ export function writeDetails(
       item.name,
       item.basis,
       item.amount,
-      JSON.stringify({ source: item.source, batch: item.batch }),
+      JSON.stringify({
+        barcode: item.barcode,
+        source: item.source,
+        batch: item.batch,
+      }),
     );
     for (const key of keys) {
       if (item.values[key] !== undefined)
