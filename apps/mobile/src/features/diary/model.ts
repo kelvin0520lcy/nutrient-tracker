@@ -7,6 +7,8 @@ import {
 } from "@diary/core";
 
 interface Metadata {
+  photo?: string;
+  caption?: string;
   purchase?: Purchase;
   stall?: string;
 
@@ -24,6 +26,7 @@ export interface Save extends Metadata {
   foods: Food[];
 }
 export interface Diary {
+  recentPhotos?(): Meal[];
   list(day: string): Meal[];
   save(command: Save): void;
   remove(operation: string, id: string, revision: number): void;

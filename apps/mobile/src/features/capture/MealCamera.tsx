@@ -1,3 +1,4 @@
+import { localPortion } from "./localPortion";
 import { studyFood } from "./study";
 import { distribute } from "./measurement";
 import { useEffect, useState, useRef } from "react";
@@ -28,6 +29,7 @@ import {
 
 type Guess = { name: string; score: number };
 export type Vision = {
+  thumbnail?: (photo: string) => Promise<string>;
   classify?: (image: string) => Promise<Guess[]>;
   pick?: () => Promise<string | undefined>;
 };
@@ -37,8 +39,14 @@ interface Props {
   vision?: Vision;
   login?: Login;
   orders: Order[];
-  manual: () => void;
-  apply: (foods: Food[], price: string, edit: boolean, dish?: string) => void;
+  manual: (photo?: string) => void;
+  apply: (
+    foods: Food[],
+    price: string,
+    edit: boolean,
+    dish?: string,
+    photo?: string,
+  ) => void;
 }
 export function MealCamera({
   reveal,
@@ -50,9 +58,28 @@ export function MealCamera({
   apply,
 }: Props) {
   const [photo, setPhoto] = useState("");
+  const [thumb, setThumb] = useState<string | null>(null);
+  const [keep, setKeep] = useState(true);
+  const thumbnail = vision?.thumbnail;
+  useEffect(() => {
+    if (!photo || !thumbnail) return;
+    let live = true;
+    thumbnail(photo).then(
+      (v) => {
+        if (live) setThumb(v);
+      },
+      () => {
+        if (live) setThumb("");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [photo, thumbnail]);
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [title, name] = useState("");
   const [foods, replace] = useState<Food[]>([]);
+  const [original, remember] = useState<Food[]>();
   const [portion, setPortion] = useState("");
   const [details, setDetails] = useState<string[]>([]);
   const [cost, price] = useState("");
@@ -97,7 +124,15 @@ export function MealCamera({
     setDetails([]);
     name(dish);
     remote(false);
-    replace(estimate(dish, orders));
+    const raw = estimate(dish, orders);
+    remember(undefined);
+    if (orders.some((o) => o.title.toLowerCase() === dish.trim().toLowerCase()))
+      replace(raw);
+    else {
+      const adjusted = localPortion(dish, raw);
+      replace(adjusted.foods);
+      if (adjusted.note) setPortion(adjusted.note);
+    }
     notify("");
     search("");
   }
@@ -118,7 +153,20 @@ export function MealCamera({
           result,
           orders.flatMap((o) => o.foods).filter((f) => !f.batch),
         );
-        replace(rows.map((r) => r.food));
+        const raw = rows.map((r) => r.food);
+        const adjusted =
+          result.mode === "plate"
+            ? localPortion(
+                result.dish ?? "",
+                raw,
+                [
+                  result.portion,
+                  ...result.items.flatMap((i) => [i.name, i.preparation]),
+                ].join(" "),
+              )
+            : { foods: raw, note: undefined };
+        replace(adjusted.foods);
+        if (adjusted.note) remember(raw);
         remote(true);
         if (result.mode === "plate") {
           name(
@@ -133,7 +181,11 @@ export function MealCamera({
             result.items.map((item) => item.name),
           );
           setPortion(
-            [hint ? "Possible local dish · " + hint : undefined, result.portion]
+            [
+              hint ? "Possible local dish · " + hint : undefined,
+              result.portion,
+              adjusted.note,
+            ]
               .filter(Boolean)
               .join("\n"),
           );
@@ -238,7 +290,7 @@ export function MealCamera({
           />
         )}
         {!!message && <Text style={s.note}>{message}</Text>}
-        <Action title="Enter manually" kind="light" onPress={manual} />
+        <Action title="Enter manually" kind="light" onPress={() => manual()} />
       </>
     );
   return (
@@ -265,6 +317,8 @@ export function MealCamera({
             onPress={() => {
               cancel();
               setPhoto("");
+              setThumb(null);
+              setKeep(true);
               price("");
               sign(false);
               notify("");
@@ -318,6 +372,17 @@ export function MealCamera({
             </Text>
           )}
           {!!portion && <Text style={s.note}>{portion}</Text>}
+          {original && (
+            <Action
+              kind="light"
+              title="Use original photo estimate"
+              onPress={() => {
+                replace(original);
+                remember(undefined);
+                setPortion("Using original photo estimate.");
+              }}
+            />
+          )}
           {!cloud && guesses.length > 0 && (
             <View style={s.row}>
               {guesses
@@ -332,15 +397,42 @@ export function MealCamera({
                 ))}
             </View>
           )}
-          {foods.length > 0 ? (
+          {thumbnail && (
+            <>
+              {thumb === null ? (
+                <Text style={s.note}>Preparing photo…</Text>
+              ) : thumb ? (
+                <Action
+                  title={
+                    keep ? "Keep photo on device ✓" : "Keep photo on device"
+                  }
+                  kind="light"
+                  onPress={() => setKeep(!keep)}
+                />
+              ) : (
+                <Text style={s.note}>
+                  Photo unavailable. You can still log this meal.
+                </Text>
+              )}
+            </>
+          )}
+          {foods.length > 0 && !(thumbnail && thumb === null) ? (
             <Portions
-              key={title + String(cloud)}
+              key={title + String(cloud) + String(!!original)}
               foods={foods}
               dish={title}
               details={details}
               cost={cost}
               price={price}
-              apply={apply}
+              apply={(foods, cost, edit, dish) =>
+                apply(
+                  foods,
+                  cost,
+                  edit,
+                  dish,
+                  keep && thumb ? thumb : undefined,
+                )
+              }
               cloud={cloud}
             />
           ) : (
@@ -386,7 +478,12 @@ export function MealCamera({
               )}
             </>
           )}
-          <Action title="Enter manually" kind="light" onPress={manual} />
+          <Action
+            title="Enter manually"
+            kind="light"
+            disabled={!!thumbnail && thumb === null}
+            onPress={() => manual(keep && thumb ? thumb : undefined)}
+          />
         </>
       )}
     </>

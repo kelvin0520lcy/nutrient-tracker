@@ -12,6 +12,10 @@ Tap the **centre camera** to photograph a meal or choose an existing image. Andr
 
 See the [Phase 2 review](docs/phase-2.md) for test evidence, schema changes and limitations. The app works without an account, paid service or network connection.
 
+## Android 0.8.0 · Build 9
+
+Open **More nutrients** on Home to compare logged totals with adult guidance or your own goals. The camera uses Singapore portion references for selected dishes. **Keep photo on device** stores a small image when you confirm. Open **Meals** and tap the photo to repeat without scanning. Photos stay in the encrypted diary, outside JSON and CSV. Restore removes them. Back up before upgrading to schema 5 and avoid downgrading. See the [Android review guide](docs/phase-8.md) for sources, limits and acceptance checks.
+
 ## Android 0.7.0 · Build 8
 
 Check the installed version in **Settings**. Back up before upgrading. The local schema advances to 3, so keep the newer app after upgrading. **Weigh meal** lets you adjust the total edible grams and compare selected Singapore dishes with published samples. A blank price creates an estimate. Enter 0 for free meals. See the [Android testing guide and measured comparisons](docs/phase-7.md) for the label warnings, sources and limitations.

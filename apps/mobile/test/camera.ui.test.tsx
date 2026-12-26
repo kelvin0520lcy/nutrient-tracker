@@ -88,13 +88,14 @@ test("real photo entry runs inference, fixes portions and confirms with a price"
   await press("Test shot");
   await screen.findByText("Hainanese chicken rice");
   expect(classify).toHaveBeenCalledWith("AAAA");
+  expect(screen.getByText("About 412 g in total")).toBeTruthy();
   await press("Half White rice");
-  expect(screen.getByLabelText("White rice grams").props.value).toBe("90");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("107.79");
   await type("Meal price", "5.50");
   expect(apply).not.toHaveBeenCalled();
   await press("Confirm meal");
-  expect(apply.mock.calls[0]![0][0].amount).toBe(90);
-  expect(apply.mock.calls[0]![0][1].amount).toBe(110);
+  expect(apply.mock.calls[0]![0][0].amount).toBe(107.79);
+  expect(apply.mock.calls[0]![0][1].amount).toBe(131.75);
   expect(apply.mock.calls[0]![1]).toBe("5.50");
 });
 test("a remembered session analyses each shot once and scales the estimated plate without typing", async () => {
@@ -328,7 +329,7 @@ test("net food weight anchors serving controls and never saves on its own", asyn
   await press("Half plate");
   expect(screen.getByLabelText("White rice grams").props.value).toBe("135");
   await press("Undo portions");
-  expect(screen.getByLabelText("White rice grams").props.value).toBe("180");
+  expect(screen.getByLabelText("White rice grams").props.value).toBe("215.58");
   expect(apply).not.toHaveBeenCalled();
 });
 test("inconsistent label shows the suspect numbers and lets me correct the product name", async () => {
@@ -397,4 +398,70 @@ test("study estimates require a matching dish and explicit selection, scaling so
       name: "Steamed chicken rice · SG study",
     }),
   ]);
+});
+test("only the thumbnail reaches a confirmed meal", async () => {
+  const apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{
+        thumbnail: async () => "/9j/AAAA",
+        classify: async () => [{ name: "Hainanese chicken rice", score: 0.87 }],
+      }}
+      orders={[]}
+      apply={apply}
+      manual={jest.fn()}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Hainanese chicken rice");
+  expect(apply).not.toHaveBeenCalled();
+  await press("Confirm meal");
+  expect(apply.mock.calls[0][4]).toBe("/9j/AAAA");
+});
+test("manual fallback after a missed recognition keeps the photo unless declined", async () => {
+  const manual = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      vision={{ thumbnail: async () => "/9j/AAAA", classify: async () => [] }}
+      orders={[]}
+      apply={jest.fn()}
+      manual={manual}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("Keep photo on device ✓");
+  await press("Enter manually");
+  expect(manual).toHaveBeenCalledWith("/9j/AAAA");
+  await press("Keep photo on device ✓");
+  await press("Enter manually");
+  expect(manual).toHaveBeenLastCalledWith(undefined);
+});
+test("regional photo correction is reversible without another scan", async () => {
+  const base = example("plate");
+  if (base.mode !== "plate") throw Error();
+  const scan = jest.fn(async () => ({
+    ...base,
+    dish: "Hainanese chicken rice",
+    portion: "one typical plate",
+    items: base.items.map((f, i) => ({ ...f, grams: i === 0 ? 300 : 200 })),
+  }));
+  const login = Object.assign(async () => scan, { resume: () => scan }),
+    apply = jest.fn();
+  await render(
+    <MealCamera
+      camera={camera}
+      login={login}
+      orders={[]}
+      manual={jest.fn()}
+      apply={apply}
+    />,
+  );
+  await press("Test shot");
+  await screen.findByText("About 478 g in total");
+  await press("Use original photo estimate");
+  expect(screen.getByText("About 500 g in total")).toBeTruthy();
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(apply).not.toHaveBeenCalled();
 });

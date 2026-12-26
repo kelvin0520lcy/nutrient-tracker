@@ -7,7 +7,7 @@ import { Fraunces_800ExtraBold } from "@expo-google-fonts/fraunces/800ExtraBold"
 import { BarlowCondensed_700Bold } from "@expo-google-fonts/barlow-condensed/700Bold";
 import { scanClient } from "../platform/scanClient";
 import { recognise } from "../platform/vision";
-import { pickPlate, discardPhotos } from "../platform/photo";
+import { pickPlate, thumbnail, discardPhotos } from "../platform/photo";
 import { NativeCamera } from "../platform/NativeCamera";
 import { openDiary, scanVault } from "../platform/native";
 import { DiaryScreen } from "../features/diary";
@@ -70,7 +70,7 @@ export function Startup() {
             "local")
         }
         login={login}
-        vision={{ classify: recognise, pick: pickPlate }}
+        vision={{ classify: recognise, pick: pickPlate, thumbnail }}
         camera={NativeCamera}
         diary={diary.diary}
         book={diary}

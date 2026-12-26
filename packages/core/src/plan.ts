@@ -22,6 +22,7 @@ export type Goals = {
   limits: Partial<Record<Currency, number>>;
 };
 export type Order = {
+  photo?: string;
   id: string;
   version: number;
   title: string;

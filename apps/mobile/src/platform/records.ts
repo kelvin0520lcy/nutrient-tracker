@@ -1,6 +1,6 @@
 import type { Goals, Order } from "@diary/core";
 import type { Library, Targets } from "../book";
-import { type Connection, transaction } from "./database";
+import { type Connection, transaction, checkPhoto } from "./database";
 import { goalSchema, orderSchema } from "./schema";
 function unpack<T>(row: { payload: string }): T {
   return JSON.parse(row.payload);
@@ -26,9 +26,17 @@ export function library(db: Connection): Library {
           `SELECT s.payload FROM saved_orders s
  JOIN (SELECT id,max(version) version FROM saved_orders GROUP BY id) USING(id,version) ORDER BY s.rowid DESC`,
         )
-        .map(unpack<Order>),
+        .map(unpack<Order>)
+        .map((o) => {
+          const row = db.getFirstSync<{ jpeg: string }>(
+            "SELECT jpeg FROM order_photos WHERE id=?",
+            o.id,
+          );
+          return row ? { ...o, photo: row.jpeg } : o;
+        }),
     save(value) {
-      const order = orderSchema.parse(value);
+      const { photo, ...data } = value;
+      const order = orderSchema.parse(data);
       transaction(db, () => {
         if (current(order.id) !== order.version - 1)
           throw Error("Saved meal changed. Reopen it to try again.");
@@ -38,6 +46,16 @@ export function library(db: Connection): Library {
           order.version,
           JSON.stringify(order),
         );
+        db.runSync("DELETE FROM order_photos WHERE id=?", order.id);
+        if (photo) {
+          checkPhoto(photo);
+          db.runSync(
+            "INSERT INTO order_photos VALUES(?,?,?)",
+            order.id,
+            order.version,
+            photo,
+          );
+        }
       });
     },
     remove(id, version) {

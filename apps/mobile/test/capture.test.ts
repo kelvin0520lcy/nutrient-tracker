@@ -145,3 +145,38 @@ test("extra nutrients keep milligrams and zero but reject impossible sugar and s
     undefined,
   );
 });
+
+import { localPortion } from "../src/features/capture/localPortion";
+test("local portions respect image evidence and preserve ingredient proportions", () => {
+  const foods = [
+    { name: "Rice", basis: 100, amount: 300, values: { energy: 100 } },
+    { name: "Chicken", basis: 100, amount: 200, values: { energy: 150 } },
+  ];
+  const dish = "Hainanese chicken rice";
+  const photo = localPortion(dish, foods, "one plate");
+  assert.equal(
+    photo.foods.reduce((a, f) => a + f.amount, 0),
+    478,
+  );
+  assert.equal(photo.foods[0]?.amount, 286.8);
+  assert.equal(localPortion(dish, foods).foods[0]?.amount, 247.2);
+  for (const hint of [
+    "half plate",
+    "small serving",
+    "two servings",
+    "packaged tray",
+    "large bowl",
+    "partly eaten",
+    "net 500 g",
+    "extra rice",
+  ])
+    assert.deepEqual(localPortion(dish, foods, hint).foods, foods);
+  assert.deepEqual(
+    localPortion("Chicken rice crackers", foods, "").foods,
+    foods,
+  );
+  assert.deepEqual(
+    localPortion(dish, foods.slice(1), "one bite").foods,
+    foods.slice(1),
+  );
+});

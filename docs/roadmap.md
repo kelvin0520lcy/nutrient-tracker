@@ -86,3 +86,5 @@ The [testing backend](decisions/testing-backend.md) now includes the [photo pilo
 [0.6.0 meal estimates](phase-6.md) covers S03 quota, S04 portions and ingredients, Q01 regional hints and Q03 acceptance. Q02 remains open for weighed references. The five public photographs are development examples only.
 
 [0.7.0 weighed meals](phase-7.md) covers D03 estimated spending, S04 additional nutrients and Q03 Android upgrades. Q02 has paired package checks and published Singapore recipe comparisons. Matched weighed meal photos and held-out qualification remain open.
+
+[0.8.0 photo diary](phase-8.md) covers D02 saved photos, D03 adult intake comparisons, D05 photo exclusions, Q02 regional portion checks and Q03 Android review. Matched unpackaged food photos with edible weights are still required for qualification.

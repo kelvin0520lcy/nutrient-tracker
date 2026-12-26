@@ -178,3 +178,36 @@ test("estimated spending stays distinct across JSON and CSV exports", () => {
     b.sqlite.close();
   }
 });
+test("local thumbnails survive repeats, never enter exports and disappear with their owners", () => {
+  const { diary, db } = open(),
+    photo = "/9j/AAAA";
+  diary.save({ ...command, photo });
+  assert.equal(diary.list(day)[0]?.photo, photo);
+  assert.equal(diary.recentPhotos?.()[0]?.photo, photo);
+  const lib = library(db);
+  lib.save({ ...order, photo });
+  assert.equal(lib.list()[0]?.photo, photo);
+  assert.ok(!JSON.stringify(dump(db)).includes(photo));
+  assert.throws(() =>
+    diary.save({
+      ...command,
+      id: "bad",
+      operation: "bad",
+      photo: "https://remote",
+    }),
+  );
+  assert.equal(diary.list(day).length, 1);
+  diary.remove("del", command.id, 1);
+  assert.deepEqual(diary.recentPhotos?.(), []);
+  assert.equal(lib.list()[0]?.photo, photo);
+  restore(db, dump(db));
+  assert.equal(lib.list()[0]?.photo, undefined);
+});
+test("captions stay with local thumbnails across edits and out of JSON", () => {
+  const { diary, db } = open(),
+    photo = "/9j/AAAB",
+    caption = "Steamed chicken rice";
+  diary.save({ ...command, photo, caption });
+  assert.equal(diary.recentPhotos?.()[0]?.caption, caption);
+  assert.ok(!JSON.stringify(dump(db)).includes(caption));
+});
